@@ -1,0 +1,87 @@
+% Mathematical notation.
+\newcommand{\Stream}{\mathcal{A}}
+\newcommand{\Sample}{\mathcal{X}}
+\newcommand{\Fzero}{\mathsf{F}_{0}}
+\newcommand{\thresh}{\tau}
+\newcommand{\Error}{\mathsf{Error}}
+\newcommand{\Fail}{\mathsf{Fail}}
+\newcommand{\ErrorTwo}{\mathsf{Error}_{2}}
+\newcommand{\BadTwo}{\mathsf{Bad}_{2}}
+\newcommand{\EventA}{\mathsf{A}}
+\newcommand{\EventE}{\mathsf{E}}
+
+\DeclareMathOperator{\Bin}{Binomial}
+
+% Theorem environments.
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{claim}[theorem]{Claim}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\crefname{theorem}{theorem}{theorems}
+\crefname{lemma}{lemma}{lemmas}
+\crefname{proposition}{proposition}{propositions}
+\crefname{claim}{claim}{claims}
+\crefname{definition}{definition}{definitions}
+\crefname{remark}{remark}{remarks}
+
+% Lightweight algorithm presentation, avoiding an additional package dependency.
+\newcounter{algorithm}
+\renewcommand{\thealgorithm}{\arabic{algorithm}}
+\crefname{algorithm}{algorithm}{algorithms}
+\Crefname{algorithm}{Algorithm}{Algorithms}
+
+\NewDocumentEnvironment{algorithmbox}{m m}{%
+  \refstepcounter{algorithm}%
+  \label{#1}%
+  \begin{tcolorbox}[
+    colback=reportlight,
+    colframe=reportline,
+    boxrule=.6pt,
+    arc=2pt,
+    left=8pt,
+    right=8pt,
+    top=7pt,
+    bottom=7pt,
+    title={\textbf{Algorithm \thealgorithm: #2}},
+    fonttitle=\normalsize,
+    coltitle=white,
+    colbacktitle=reportblue
+  ]
+  \small
+}{%
+  \end{tcolorbox}
+}
+
+\newcommand{\alginput}[1]{%
+  \noindent\textbf{Input:} #1\par\smallskip
+}
+\newcommand{\algline}[2]{%
+  \noindent
+  \begin{minipage}[t]{2.2em}
+    \raggedleft\color{reportblue}#1:
+  \end{minipage}%
+  \hspace{0.65em}%
+  \begin{minipage}[t]{\dimexpr\linewidth-2.85em\relax}
+    #2
+  \end{minipage}\par
+}
+
+% Reusable statement boxes.
+\newtcolorbox{resultbox}{
+  colback=reportlight,
+  colframe=reportline,
+  boxrule=.6pt,
+  arc=2pt,
+  left=8pt,
+  right=8pt,
+  top=7pt,
+  bottom=7pt
+}

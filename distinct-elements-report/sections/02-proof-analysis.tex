@@ -1,0 +1,766 @@
+\section{Theoretical analysis}
+\label{sec:theory}
+
+This section reconstructs the written proof of the space bound, establishes
+an expected running-time bound, and proves the approximation guarantee in
+\cref{thm:main}.
+
+\subsection{Space complexity}
+\label{sec:space}
+
+During an iteration, the sample can grow by at most one item.  As soon as it
+reaches \(\thresh\), the algorithm thins it; if thinning removes nothing, the
+algorithm stops.  Consequently, \(|\Sample|\le\thresh\) at all times.  One
+item from \([n]\) requires \(\lceil\log_2 n\rceil\) bits, so the sample
+payload uses at most
+\[
+  \thresh\,\lceil\log_2 n\rceil
+  =O\!\left(
+    \frac{1}{\varepsilon^2}\log_2 n\,
+    \log_2\frac{8m}{\delta}
+  \right)
+  =O\!\left(
+    \frac{1}{\varepsilon^2}\log_2 n
+    \left(\log_2 m+\log_2\frac1\delta\right)
+  \right)
+\]
+bits.  The level of \(p\) is an integer between \(0\) and \(m\), so it takes
+\(O(\log_2 m)\) additional bits; loop indices and the remaining bookkeeping
+fit within the displayed bound.  This proves the space claim in
+\cref{thm:main}.
+
+\subsection{Time complexity}
+\label{sec:time}
+
+\subsubsection{Direct worst-case bound}
+
+Assume that lookup, insertion, and deletion in \(\Sample\) take \(O(1)\)
+time, as with a standard hash-set implementation.  Each iteration performs
+\(O(1)\) ordinary set operations.  A thinning step scans all \(\thresh\)
+stored items and may therefore cost \(O(\thresh)\).  Because at most one
+thinning step occurs per stream position, a direct worst-case bound is
+\[
+  O(m)+O(m\thresh)=O(m\thresh).
+\]
+This deterministic bound is valid but pessimistic: it charges a full scan at
+every iteration and ignores the expected shrinkage caused by thinning.
+
+\subsubsection{Expected amortized bound}
+
+For the variable-cost set mutations, use the nonnegative potential
+\[
+  \Phi(\Sample)=3|\Sample|,
+\]
+where \(\Sample\) is the set of currently sampled items.
+
+\begin{itemize}
+    \item \textbf{Validity of the potential.}
+    Since \(|\Sample|\ge 0\), we have
+    \[
+        \Phi(\Sample)=3|\Sample|\ge 0
+    \]
+    at all times.  Initially, \(\Sample=\varnothing\), so \(\Phi_0=0\).
+
+    \item \textbf{Successful insertion.}
+    A successful ordinary insertion has actual cost \(1\) and increases the
+    potential by \(3\).  Its amortized cost is
+    \[
+        \widehat c_{\mathrm{ins}} = 1+3=4.
+    \]
+
+    \item \textbf{Successful deletion.}
+    An ordinary deletion of a retained item has actual cost \(1\) and
+    decreases the potential by \(3\).  Its amortized cost is
+    \[
+        \widehat c_{\mathrm{del}} = 1-3=-2.
+    \]
+
+    \item \textbf{Thinning step.}
+    Let \(s\) be the number of items scanned and \(R\) the number of items
+    removed.  Counting one unit for each scanned item and one for each
+    deletion, the actual mutation cost is \(s+R\). Since each removal
+    decreases the potential by \(3\), the change in potential is \(-3R\).
+    Thus, the amortized cost is
+    \[
+      \widehat c_{\mathrm{thin}}
+      = c_{\mathrm{thin}} + \Delta\Phi
+      = (s+R) + (-3R)
+      = s-2R.
+  \]
+    Each of the \(s\) items is removed independently with probability
+    \(1/2\).  Therefore,
+    \[
+        R\sim\operatorname{Bin}(s,1/2)
+        \qquad\text{and}\qquad
+        \mathbb{E}[R]=\frac{s}{2}.
+    \]
+    Consequently,
+    \[
+        \mathbb{E}\!\left[\widehat c_{\mathrm{thin}}\right]
+        =s-2\mathbb{E}[R]
+        =0.
+    \]
+    Thus the expected amortized mutation cost of a thinning step is zero.
+
+    \item \textbf{Update of \(p\).}
+    Updating \(p\), evaluating conditions, and performing unsuccessful set
+    operations each take \(O(1)\) time.  There is at most one thinning step
+    per iteration, so these fixed costs contribute \(O(1)\) per iteration.
+\end{itemize}
+
+The expected amortized cost is therefore \(O(1)\) per stream position.  Over
+all \(m\) positions, the expected sum of the amortized costs is \(O(m)\).
+Because \(\Phi_0=0\) and the final potential is nonnegative, the potential
+method implies that the expected actual running time is also \(O(m)\).
+
+\subsection{Correctness}
+\label{sec:correctness}
+
+We prove that the estimator has relative error at most \(\varepsilon\) with
+probability at least \(1-\delta\).  Define the error event
+\[
+  \Error
+  :=\left\{
+    \cref{alg:estimator}\text{ does not return a numerical value }\widehat F_0
+    \text{ satisfying }
+    |\widehat F_0-\Fzero|\le\varepsilon\Fzero
+  \right\}.
+\]
+Thus, the correctness goal is equivalent to proving
+\begin{equation}
+  \Pr[\Error]\le\delta.
+  \label{eq:correctness-goal}
+\end{equation}
+
+\subsubsection{Bounding the explicit failure probability}
+
+Define
+\[
+  \Fail
+  :=\left\{\cref{alg:estimator}\text{ returns }\bot\right\}.
+\]
+Partitioning \(\Error\) according to whether \(\Fail\) occurs gives the two
+disjoint failure modes
+\[
+  \Error\cap\Fail
+  \qquad\text{and}\qquad
+  \Error\cap\overline{\Fail}.
+\]
+The first mode is an explicit null return, while the second is a numerical
+estimate outside the target interval.  Therefore
+\begin{equation}
+  \Pr[\Error]
+  =\Pr[\Error\cap\Fail]
+   +\Pr[\Error\cap\overline{\Fail}]
+  \le\Pr[\Fail]
+   +\Pr[\Error\cap\overline{\Fail}].
+  \label{eq:error-decomposition}
+\end{equation}
+
+For \(j\in\{1,\ldots,m\}\), let \(\Fail_j\) be the event that the algorithm
+returns \(\bot\) during iteration \(j\), and let \(R_j\) be the event that it
+reaches line 6 during iteration \(j\) with exactly \(\thresh\) items.  Given
+\(R_j\), the algorithm returns \(\bot\) precisely when all \(\thresh\) items
+survive their independent discard coins.  Each item survives with probability
+\(1/2\), so
+\[
+  \Pr[\Fail_j\mid R_j]
+  =\left(\frac12\right)^{\thresh}
+  =2^{-\thresh}.
+\]
+Moreover, \(\Fail_j\subseteq R_j\).  The multiplication rule therefore gives
+\begin{align*}
+  \Pr[\Fail_j]
+  &=\Pr[R_j]\Pr[\Fail_j\mid R_j]\\
+  &=\Pr[R_j]2^{-\thresh}\\
+  &\le 2^{-\thresh}
+  \qquad\text{(because }\Pr[R_j]\le1\text{)}.
+\end{align*}
+A union bound and the value of \(\thresh\) from \cref{eq:threshold} give
+\begin{align}
+  \Pr[\Fail]
+  \le\sum_{j=1}^{m}\Pr[\Fail_j]
+  \le m2^{-\thresh}
+  &=m2^{-\left\lceil
+      \frac{12}{\varepsilon^2}
+      \log_2\!\left(\frac{8m}{\delta}\right)
+    \right\rceil}
+  \notag\\
+  &\le m2^{-\frac{12}{\varepsilon^2}
+      \log_2\!\left(\frac{8m}{\delta}\right)}
+  =m\left(\frac{8m}{\delta}\right)^{-12/\varepsilon^2}
+  \notag\\
+  &\le m\left(\frac{8m}{\delta}\right)^{-1}
+  =\frac{\delta}{8}.
+  \label{eq:fail-bound}
+\end{align}
+
+\subsubsection{Removing the early stopping rule}
+
+It remains to bound \(\Pr[\Error\cap\overline{\Fail}]\).  This term is
+hard to analyze directly because \cref{alg:estimator} may stop early: its
+terminal state is not defined on executions that return \(\bot\).  We remove
+this obstacle by considering a relaxed algorithm that performs exactly the
+same updates but never stops after a thinning step.
+
+\begin{algorithmbox}{alg:relaxed}{Relaxed estimator without early failure}
+\alginput{Stream \(\Stream=\langle a_1,\ldots,a_m\rangle\), accuracy \(\varepsilon\), failure parameter \(\delta\).}
+\algline{1}{Set \(p\gets1\), \(\Sample\gets\varnothing\), and compute \(\thresh\) from \cref{eq:threshold}.}
+\algline{2}{\textbf{for} \(i=1,2,\ldots,m\) \textbf{do}}
+\algline{3}{\(\quad\Sample\gets\Sample\setminus\{a_i\}\).}
+\algline{4}{\(\quad\)With probability \(p\), set \(\Sample\gets\Sample\cup\{a_i\}\).}
+\algline{5}{\(\quad\textbf{if }|\Sample|=\thresh\textbf{ then}\)}
+\algline{6}{\(\qquad\)Independently discard every item in \(\Sample\) with probability \(1/2\).}
+\algline{7}{\(\qquad p\gets p/2\).}
+\algline{8}{\textbf{return} \(|\Sample|/p\).}
+\end{algorithmbox}
+
+Let \(\ErrorTwo\) be the event that \cref{alg:relaxed} returns a value outside
+the target interval.  Couple \cref{alg:estimator,alg:relaxed} by giving them
+the same random choices.  Their states are identical until
+\cref{alg:estimator} returns \(\bot\).  On \(\overline{\Fail}\), it never
+returns early, so both algorithms process the entire stream identically and
+return the same numerical estimate.  Thus, a numerical error by
+\cref{alg:estimator} without an early failure is also an error by
+\cref{alg:relaxed}; that is,
+\[
+  \Error\cap\overline{\Fail}\subseteq\ErrorTwo.
+\]
+Consequently,
+\begin{equation}
+  \Pr[\Error\cap\overline{\Fail}]
+  \le\Pr[\ErrorTwo].
+  \label{eq:error2-reduction}
+\end{equation}
+Combining this reduction with \cref{eq:error-decomposition} gives the working
+decomposition
+\begin{equation}
+  \Pr[\Error]
+  \le \Pr[\Fail]+\Pr[\ErrorTwo].
+  \label{eq:relaxed-error-decomposition}
+\end{equation}
+
+Thus, it is sufficient to analyze the numerical error of
+\cref{alg:relaxed}.  
+
+\subsubsection{Fixed-probability coupling and the Chernoff cutoff}
+
+The next difficulty is that the final sampling probability is random.  The
+algorithm halves \(p\) precisely when the evolving sample reaches \(\thresh\),
+so the terminal value of \(p\) and the terminal sample are dependent.  We
+therefore cannot fix the realized value of \(p\) after the run and simply
+treat the sample as an ordinary fixed-\(p\) sample.  Nevertheless, the
+fixed-\(p\) estimator in \cref{app:fixed-p-unbiased} suggests what we would
+like to recover: at every possible level \(p=2^{-k}\), each distinct item
+should have one independent survival indicator with probability \(2^{-k}\).
+
+To see why this may be possible, follow one item from its latest occurrence.
+Suppose that occurrence is processed at level \(p=2^{-q}\), and that the run
+later reaches level \(2^{-k}\), where \(k\ge q\).  The item must first be
+inserted, with probability \(2^{-q}\), and must then survive \(k-q\) halvings,
+each with probability \(1/2\).  Its total survival probability is
+\begin{equation}
+  2^{-q}\left(\frac12\right)^{k-q}=2^{-k}.
+  \label{eq:item-survival}
+\end{equation}
+Crucially, the result depends only on the final level \(k\), not on the level
+\(q\) at which the occurrence arrived.  \Cref{alg:relaxed} nevertheless exposes two
+sources of randomness: an occurrence is inserted with the current probability
+\(p\), and, whenever \(p\) is halved, each sampled item is independently
+retained with probability \(1/2\).  A valid coupling must reproduce both kinds
+of choices.
+
+Independently assign each stream occurrence \(i\) a value
+\(U_i\sim\operatorname{Uniform}[0,1]\).  At sampling probability \(p\), insert
+occurrence \(i\) exactly when \(U_i\le p\).  This has probability \(p\), as
+required.  If \(p\) is halved, retain a sampled item exactly when the value
+attached to its latest occurrence is at most \(p/2\).  Given that this value
+is already at most \(p\), the conditional probability of being at most
+\(p/2\) is, formally,
+\[
+\begin{aligned}
+  \Pr\!\left(U_i\le\frac p2\mid U_i\le p\right)
+  &=\frac{
+      \Pr(U_i\le p/2\ \text{and}\ U_i\le p)
+    }{
+      \Pr(U_i\le p)
+    }\\
+  &=\frac{\Pr(U_i\le p/2)}{\Pr(U_i\le p)}
+    &&\text{since }\{U_i\le p/2\}\subseteq\{U_i\le p\}\\
+  &=\frac{p/2}{p}\\
+  &=\frac12.
+\end{aligned}
+\]
+Conditional on the history immediately before a thinning step, the only
+information revealed about the value attached to each currently sampled item
+is that it lies in \([0,p]\).  Those attached values therefore remain
+independent and uniform on \([0,p]\).  Their threshold tests at \(p/2\) are
+independent Bernoulli trials with parameter \(1/2\), exactly like the fresh
+thinning coins in \cref{alg:relaxed}.  Hence the threshold representation has
+the same distribution as the original insertion-and-thinning process.  Its
+advantage is that membership at level \(2^{-k}\) is described by the single
+event \(U_i\le2^{-k}\), as anticipated by \cref{eq:item-survival}.
+
+Let \(\Sample_j\) and \(p_j\) denote, respectively, the set stored by the
+algorithm and its sampling probability after processing the first \(j\)
+stream items.  For \(a\in S_j\), let \(\lambda_j(a)\) be the position of its
+most recent occurrence among those \(j\) items.  For a fixed (non-adaptive)
+level \(k\), define
+\[
+  Z_{j,k}
+  :=\sum_{a\in S_j}
+    \mathbf 1\!\left\{U_{\lambda_j(a)}\le2^{-k}\right\}.
+\]
+
+\begin{lemma}[Fixed-level pathwise coupling]
+\label{lem:pathwise}
+Fix a prefix index \(j\in\{1,\ldots,m\}\), meaning that the first \(j\)
+stream items have been processed, and fix a level index
+\(k\in\{0,\ldots,m\}\).  Then
+\begin{equation}
+  Z_{j,k}\sim\Bin(|S_j|,2^{-k}),
+  \qquad
+  \mu_{j,k}:=\mathbb E[Z_{j,k}]=2^{-k}|S_j|\le2^{-k}\Fzero.
+  \label{eq:binomial-level}
+\end{equation}
+Moreover, on every execution path on which the algorithm's probability after
+iteration \(j\) is \(p_j=2^{-k}\), the number of items in \(\Sample_j\) is
+exactly
+\[
+  |\Sample_j|=Z_{j,k}.
+\]
+\end{lemma}
+
+\begin{proof}
+Under the threshold representation, we claim that after every iteration \(j\),
+\begin{equation}
+  \Sample_j
+  =\left\{
+    a\in S_j:U_{\lambda_j(a)}\le p_j
+  \right\}.
+  \label{eq:sample-invariant}
+\end{equation}
+We prove this invariant along the execution.  When \(a_j\) arrives, deleting
+it from \(\Sample\) removes the value attached to its previous occurrence.
+The insertion step then adds it exactly when the new value \(U_j\) is at most
+the current \(p\).  Thus \cref{eq:sample-invariant} holds after the
+delete-then-resample step.  If no thinning occurs, nothing more is needed.  If
+a thinning occurs, retaining exactly those items whose values are at most
+\(p/2\), and then replacing \(p\) by \(p/2\), preserves the same invariant.
+It therefore holds path by path for all \(j\).
+
+On any path for which \(p_j=2^{-k}\), \cref{eq:sample-invariant} gives
+\[
+  |\Sample_j|
+  =\sum_{a\in S_j}
+    \mathbf 1\!\left\{U_{\lambda_j(a)}\le2^{-k}\right\}
+  =Z_{j,k}.
+\]
+Hence, whenever the algorithm is at level \(k\) after iteration \(j\), the
+number of items in its stored set \(\Sample_j\) equals the fixed-level count
+\(Z_{j,k}\).
+Fix \(j\) and \(k\).  For each item \(a\in S_j\), its summand in
+\(Z_{j,k}\) uses the random value attached to its latest occurrence,
+\(U_{\lambda_j(a)}\), but compares that value with the same fixed threshold
+\(2^{-k}\).  Thus \(a\) belongs to the fixed-level set counted by \(Z_{j,k}\)
+with probability
+\[
+  \Pr\!\left(U_{\lambda_j(a)}\le 2^{-k}\right)=2^{-k}.
+\]
+Distinct items have distinct latest occurrences, so their associated
+\(U_{\lambda_j(a)}\)'s, and hence their membership indicators, are
+independent.  Therefore \(Z_{j,k}\) is the sum of \(|S_j|\) independent
+Bernoulli variables with parameter \(2^{-k}\), which proves
+\(Z_{j,k}\sim\Bin(|S_j|,2^{-k})\).  Finally, by linearity of expectation,
+\[
+  \mathbb E[Z_{j,k}]
+  =\sum_{a\in S_j}
+    \mathbb E\!\left[
+      \mathbf 1\!\left\{U_{\lambda_j(a)}\le2^{-k}\right\}
+    \right]
+  =\sum_{a\in S_j}2^{-k}
+  =2^{-k}|S_j|
+  \le 2^{-k}\Fzero,
+\]
+where the last inequality uses \(|S_j|\le\Fzero\).  This proves the stated
+mean and completes the proof.
+\end{proof}
+
+The equality in the lemma is pathwise; it does not claim that
+\(|\Sample_j|\) conditioned on the adaptive event \(p_j=2^{-k}\) is binomial.
+That conditioning can bias the distribution.  The unconditioned fixed-level
+variable \(Z_{j,k}\), however, has the binomial distribution needed below.
+
+\begin{lemma}[Chernoff bound]
+\label{lem:chernoff}
+Let \(V=\sum_i V_i\), where the \(V_i\) are independent Bernoulli random
+variables, and let \(\mu=\mathbb E[V]\).  For every \(\beta>0\),
+\[
+  \Pr[|V-\mu|\ge\beta\mu]
+  \le
+  2\exp\!\left(-\frac{\beta^2\mu}{2+\beta}\right).
+\]
+In particular, if \(0<\varepsilon<1\), then
+\[
+  \Pr[|V-\mu|>\varepsilon\mu]
+  \le 2\exp\!\left(-\frac{\varepsilon^2\mu}{3}\right).
+\]
+\end{lemma}
+
+If \(\Fzero<\thresh\), the sample in \cref{alg:relaxed} never reaches the
+threshold.  Then \(p=1\), the final sample is \(S_m\), and the output is exactly
+\(\Fzero\).  We may therefore assume \(\Fzero\ge\thresh\) in the remainder of
+the proof.
+
+At terminal level \(q\), the mean sample size is
+\[
+  \mu_q=2^{-q}\Fzero.
+\]
+For the analysis, we call level \(q\) \emph{acceptable} when its expected
+sample size satisfies
+\[
+  \mu_q=2^{-q}\Fzero\ge\frac{\thresh}{4}.
+\]
+This lower bound is useful because the relative-error form of
+\cref{lem:chernoff} then has exponent
+\[
+  \frac{\varepsilon^2\mu_q}{3}
+  \ge\frac{\varepsilon^2\thresh}{12}
+  \ge\log_2\!\left(\frac{8m}{\delta}\right),
+\]
+This exponent is large enough to make the sum of the
+Chernoff error bounds over all acceptable terminal levels at most
+\(\delta/4\), as proved in \cref{sec:remaining-levels}.
+
+The acceptable-level condition is equivalently
+\[
+\begin{aligned}
+  2^{-q}\Fzero\ge\frac{\thresh}{4}
+  &\iff 2^q\le\frac{4\Fzero}{\thresh}\\
+  &\iff q\le\log_2\!\left(\frac{4\Fzero}{\thresh}\right),
+\end{aligned}
+\]
+where the last equivalence uses that \(\log_2\) is increasing.  Further
+intuition about why a small expected sample size gives poor relative-error
+behavior is provided in \cref{app:small-p-problems}.  The condition above
+determines the last acceptable level; define its index by
+\begin{equation}
+  \ell
+  :=\left\lfloor\log_2\!\left(\frac{4\Fzero}{\thresh}\right)\right\rfloor.
+  \label{eq:concentration-cutoff}
+\end{equation}
+We now introduce a new bad event, \(\BadTwo\), to capture the possibility
+that the algorithm finishes below this concentration range:
+\begin{equation}
+  \BadTwo
+  :=\left\{p_m<\frac{\thresh}{4\Fzero}\right\}.
+  \label{eq:bad2}
+\end{equation}
+Because \(p_m\) is a power
+of two and \(\ell\) is defined by \cref{eq:concentration-cutoff},
+\[
+  \BadTwo=\{p_m<2^{-\ell}\}.
+\]
+
+The algorithm starts with \(p=1=2^0\), and every thinning step halves \(p\).
+Since at most one thinning can occur in each of the \(m\) iterations, the
+final probability has the form \(p_m=2^{-q}\) for a unique
+\(q\in\{0,\ldots,m\}\).  Here \(q\) is the total number of thinning steps
+performed during the run.  For each possible value of \(q\), define the
+final-level event
+\[
+  \EventA_q
+  :=\{p_m=2^{-q}\}
+  =\{\text{the algorithm performs exactly \(q\) thinning steps}\}.
+\]
+The events \(\EventA_0,\ldots,\EventA_m\) are pairwise disjoint, because the
+final probability cannot equal two different powers of two, and exhaustive,
+because every execution ends at exactly one of these levels.  Thus they form
+a partition of the sample space.  Notice that \(\EventA_q\) is an adaptive
+event determined by the execution, whereas \(Z_{m,q}\) is defined at the
+fixed, non-adaptive level \(q\).  Also define the fixed-level deviation event
+\[
+  \EventE_q
+  :=\left\{
+    |Z_{m,q}-2^{-q}\Fzero|>
+    \varepsilon\,2^{-q}\Fzero
+  \right\}.
+\]
+On \(\EventA_q\), we have \(p_m=2^{-q}\), and \cref{lem:pathwise} gives
+\(|\Sample_m|=Z_{m,q}\).  Therefore the relaxed algorithm's output on this
+event is
+\[
+  \frac{|\Sample_m|}{p_m}
+  =\frac{Z_{m,q}}{2^{-q}}.
+\]
+Consequently, on \(\EventA_q\), a relative error is equivalent to
+\[
+  \left|\frac{Z_{m,q}}{2^{-q}}-\Fzero\right|>\varepsilon\Fzero
+  \quad\iff\quad
+  |Z_{m,q}-2^{-q}\Fzero|>
+    \varepsilon 2^{-q}\Fzero.
+\]
+The right-hand event is precisely \(\EventE_q\).  Hence, for every fixed
+\(q\),
+\begin{equation}
+  \ErrorTwo\cap\EventA_q
+  =\EventE_q\cap\EventA_q
+  \subseteq\EventE_q,
+  \label{eq:error-level-inclusion}
+\end{equation}
+and therefore
+\(\Pr[\ErrorTwo\cap\EventA_q]\le\Pr[\EventE_q]\).
+
+On \(\overline{\BadTwo}\), only levels \(0\le q\le\ell\) are possible, so
+\[
+  \overline{\BadTwo}=\bigcup_{q=0}^{\ell}\EventA_q.
+\]
+This union is disjoint because the \(\EventA_q\)'s are pairwise disjoint.
+Thus the events \(\ErrorTwo\cap\EventA_q\), for \(0\le q\le\ell\), form a
+disjoint partition of \(\ErrorTwo\cap\overline{\BadTwo}\).  Since
+\(\BadTwo\) and \(\overline{\BadTwo}\) also form a disjoint partition of the
+sample space, we obtain
+\begin{align}
+  \Pr[\ErrorTwo]
+  &=\Pr[\ErrorTwo\cap\BadTwo]
+    +\Pr[\ErrorTwo\cap\overline{\BadTwo}]
+  \notag\\
+  &\le \Pr[\BadTwo]
+    +\Pr[\ErrorTwo\cap\overline{\BadTwo}],
+  \label{eq:error2-decomposition}\\
+  \Pr[\ErrorTwo\cap\overline{\BadTwo}]
+  &=\sum_{q=0}^{\ell}
+    \Pr[\ErrorTwo\cap\EventA_q]
+  \notag\\
+  &\le\sum_{q=0}^{\ell}\Pr[\EventE_q].
+  \label{eq:level-decomposition}
+\end{align}
+The two terms in \cref{eq:error2-decomposition} are bounded separately in
+the next two subsections.
+
+\subsubsection{Bounding the probability of \texorpdfstring{\(\BadTwo\)}{Bad2}}
+\label{sec:bad2-bound}
+
+Recall from \cref{eq:bad2} that
+\[
+  \BadTwo=\{p_m<2^{-\ell}\}.
+\]
+Thus \(\BadTwo\) occurs exactly when the algorithm crosses from the last
+acceptable level \(2^{-\ell}\) to the next level \(2^{-(\ell+1)}\) at some
+iteration.  We show that such a crossing requires an unlikely upper-tail
+deviation.
+
+For \(j\in\{1,\ldots,m\}\), let \(\mathsf{Bad}_{2,j}\) be the event that
+iteration \(j\) is the first iteration whose thinning step starts with
+\(p=2^{-\ell}\) and changes \(p\) to \(2^{-(\ell+1)}\).
+There can be only one first crossing, so these events are pairwise disjoint,
+and
+\begin{equation}
+  \BadTwo=\bigcup_{j=1}^{m}\mathsf{Bad}_{2,j}.
+  \label{eq:bad2-first-crossing-union}
+\end{equation}
+
+To relate a crossing to the fixed-level variable, let \(\Sample_j^-\) denote
+the sample in iteration \(j\) immediately after the delete-and-resample steps
+(lines 3--4) and immediately before any thinning.  The invariant
+\cref{eq:sample-invariant} applies at this intermediate point as well: if the
+current probability is \(2^{-\ell}\), then
+\[
+  \Sample_j^-
+  =\left\{
+    a\in S_j:U_{\lambda_j(a)}\le2^{-\ell}
+  \right\},
+  \qquad
+  |\Sample_j^-|=Z_{j,\ell}.
+\]
+A crossing occurs only when line 5 is triggered, which requires
+\(|\Sample_j^-|=\thresh\).  Consequently,
+\begin{equation}
+  \mathsf{Bad}_{2,j}\subseteq\{Z_{j,\ell}=\thresh\}
+  \subseteq\{Z_{j,\ell}\ge\thresh\}.
+  \label{eq:bad2-crossing-implies-tail}
+\end{equation}
+
+We now bound this upper tail.  For every fixed \(j\),
+\cref{lem:pathwise} and the definition of \(\ell\) give
+\begin{align*}
+  \mu_j:=\mathbb E[Z_{j,\ell}]
+  &=2^{-\ell}|S_j|
+  \le
+  2^{-\left\lfloor
+    \log_2(4\Fzero/\thresh)
+  \right\rfloor}\Fzero\\
+  &<2^{1-\log_2(4\Fzero/\thresh)}\Fzero
+    &&\text{since \(\lfloor y\rfloor>y-1\)}\\
+  &=\frac{\thresh}{2}.
+\end{align*}
+We apply \cref{lem:chernoff} to the fixed-level variable
+\(Z_{j,\ell}\) at the cutoff level \(\ell\).  Since \(j\ge1\), the prefix
+contains at least one distinct item, so
+\(\mu_j=2^{-\ell}|S_j|>0\).  The event we need to bound is
+\(Z_{j,\ell}\ge\thresh\), whereas \cref{lem:chernoff} is stated for a
+relative deviation of size \(\beta_j\mu_j\) above the mean.  We therefore
+choose \(\beta_j\) so that these two descriptions have the same threshold:
+\[
+  (1+\beta_j)\mu_j=\thresh.
+\]
+Solving this equality gives
+\[
+  \beta_j=\frac{\thresh}{\mu_j}-1>1,
+\]
+where the inequality follows from \(\mu_j<\thresh/2\).  Substituting this
+value directly into the bound in \cref{lem:chernoff} gives
+\begin{align*}
+  \Pr[Z_{j,\ell}\ge\thresh]
+  &=\Pr[Z_{j,\ell}-\mu_j\ge\beta_j\mu_j]\\
+  &\le\Pr[|Z_{j,\ell}-\mu_j|\ge\beta_j\mu_j]\\
+  &\le2\exp\!\left(-\frac{\beta_j^2\mu_j}{2+\beta_j}\right)\\
+  &=2\exp\!\left(
+    -\frac{(\thresh/\mu_j-1)^2\mu_j}
+      {2+(\thresh/\mu_j-1)}
+  \right)\\
+  &=2\exp\!\left(
+    -\frac{(\thresh-\mu_j)^2}{\thresh+\mu_j}
+  \right)\\
+  &\le2\exp\!\left(
+    -\frac{(\thresh/2)^2}{3\thresh/2}
+  \right)
+  =2\exp\!\left(-\frac{\thresh}{6}\right),
+\end{align*}
+where the penultimate step uses \(\mu_j<\thresh/2\).
+Together with \cref{eq:bad2-crossing-implies-tail}, this yields the
+per-iteration bound
+\begin{equation}
+  \Pr[\mathsf{Bad}_{2,j}]
+  \le2\exp\!\left(-\frac{\thresh}{6}\right).
+  \label{eq:one-bad2-crossing}
+\end{equation}
+
+Since \(\varepsilon<1\), the definition of \(\thresh\) implies
+\[
+  \frac{\thresh}{6}
+  \ge2\log_2\!\left(\frac{8m}{\delta}\right)
+  \ge\ln\!\left(\frac{8m}{\delta}\right),
+\]
+where the second inequality follows from \(2/\ln2>1\).  Consequently,
+\[
+  2\exp\!\left(-\frac{\thresh}{6}\right)
+  \le\frac{2}{8m/\delta}
+  =\frac{\delta}{4m},
+\]
+and we may sum over the at most \(m\) possible first-crossing iterations in
+\cref{eq:bad2-first-crossing-union}:
+\begin{equation}
+  \Pr[\BadTwo]
+  =\sum_{j=1}^{m}\Pr[\mathsf{Bad}_{2,j}]
+  \le\frac{\delta}{4}.
+  \label{eq:bad2-bound}
+\end{equation}
+
+\subsubsection{Bounding the error at the remaining levels}
+\label{sec:remaining-levels}
+
+On \(\overline{\BadTwo}\), the terminal level is one of
+\(q\in\{0,\ldots,\ell\}\).  By \cref{eq:level-decomposition}, the remaining
+numerical-error probability is bounded by
+\[
+  \Pr[\ErrorTwo\cap\overline{\BadTwo}]
+  \le\sum_{q=0}^{\ell}\Pr[\EventE_q].
+\]
+Thus, our task in this subsection is to sum the probabilities of the
+fixed-level deviation events \(\EventE_q\) over all acceptable values of
+\(q\).  For each such fixed \(q\),
+\cref{lem:pathwise} gives
+\[
+  Z_{m,q}\sim\Bin(\Fzero,2^{-q}),
+  \qquad
+  \mathbb E[Z_{m,q}]=2^{-q}\Fzero.
+\]
+Applying the relative-error form of \cref{lem:chernoff} to the event
+\(\EventE_q\) defined above therefore gives
+\[
+  \Pr[\EventE_q]
+  \le
+  2\exp\!\left(-\frac{\varepsilon^2\Fzero}{3\cdot2^q}\right).
+\]
+For every acceptable \(q\le\ell\), we have
+\(2^q\le2^\ell\le4\Fzero/\thresh\).  Hence each exponent satisfies
+\[
+  \frac{\varepsilon^2\Fzero}{3\cdot2^q}
+  \ge\frac{\varepsilon^2\thresh}{12}.
+\]
+Substituting the definition of \(\thresh\) into the preceding Chernoff bound
+therefore gives, for every acceptable \(q\),
+\begin{align*}
+  \Pr[\EventE_q]
+  &\le2\exp\!\left(-\frac{\varepsilon^2\thresh}{12}\right)\\
+  &=2\exp\!\left(
+    -\frac{\varepsilon^2}{12}
+    \left\lceil
+      \frac{12}{\varepsilon^2}
+      \log_2\!\left(\frac{8m}{\delta}\right)
+    \right\rceil
+  \right)\\
+  &\le2\exp\!\left(-\log_2\frac{8m}{\delta}\right)\\
+  &=2\left(\frac{8m}{\delta}\right)^{-\log_2 e}\\
+  &\le2\left(\frac{8m}{\delta}\right)^{-4/3}
+    &&\text{since \(\log_2e>4/3\)}\\
+  &\le\frac{1}{8m/\delta}
+    &&\text{since \(8m/\delta\ge8\)}\\
+  &=\frac{\delta}{8m}.
+\end{align*}
+There are at most \(m+1\) possible terminal levels, because the algorithm
+performs at most one thinning in each of its \(m\) iterations.  A direct
+union bound in \cref{eq:level-decomposition} now yields
+\begin{align}
+  \Pr[\ErrorTwo\cap\overline{\BadTwo}]
+  &\le\sum_{q=0}^{\ell}\Pr[\EventE_q]
+  \notag\\
+  &\le(m+1)\frac{\delta}{8m}
+  \notag\\
+  &\le\frac{\delta}{4},
+    &&\text{since \(m+1\le2m\)}.
+  \label{eq:nonbad-error-bound}
+\end{align}
+
+\subsubsection{Summing the failure probabilities}
+\label{sec:sum-failure-probabilities}
+
+The preceding bounds account for the three ways in which the proof can lose
+probability:
+\[
+  \underbrace{\Pr[\Fail]}_{\text{explicit return of \(\bot\)}}
+  \le\frac{\delta}{8},
+  \qquad
+  \underbrace{\Pr[\BadTwo]}_{\text{terminal probability is too small}}
+  \le\frac{\delta}{4},
+  \qquad
+  \underbrace{
+    \Pr[\ErrorTwo\cap\overline{\BadTwo}]
+  }_{\text{numerical error at an acceptable level}}
+  \le\frac{\delta}{4}.
+\]
+First combine the last two events using
+\cref{eq:error2-decomposition,eq:bad2-bound,eq:nonbad-error-bound}:
+\begin{equation}
+  \Pr[\ErrorTwo]
+  \le\Pr[\BadTwo]
+     +\Pr[\ErrorTwo\cap\overline{\BadTwo}]
+  \le\frac{\delta}{4}+\frac{\delta}{4}
+  =\frac{\delta}{2}.
+  \label{eq:error2-bound}
+\end{equation}
+Then substitute \cref{eq:fail-bound,eq:error2-bound} into the original-error
+reduction \cref{eq:relaxed-error-decomposition}:
+\begin{align*}
+  \Pr[\Error]
+  &\le\Pr[\Fail]+\Pr[\ErrorTwo]\\
+  &\le\frac{\delta}{8}+\frac{\delta}{2}\\
+  &=\frac{5\delta}{8}
+  <\delta.
+\end{align*}
+Equivalently, with probability at least \(1-\delta\),
+\cref{alg:estimator} returns a numerical estimate in the interval
+\([(1-\varepsilon)\Fzero,(1+\varepsilon)\Fzero]\).  This proves the
+correctness part of \cref{thm:main}; together with
+\cref{sec:space,sec:time}, the theorem follows.

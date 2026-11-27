@@ -1,0 +1,57 @@
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+
+\includegraphics[width=.42\textwidth]{\ReportLogoPath}\par
+\vspace{0.55cm}
+{\large \ProgrammeName\par}
+{\normalsize \SemesterName\par}
+
+\vspace{0.65cm}
+\textcolor{vguorange}{\rule{.82\textwidth}{1.1pt}}\par
+\vspace{0.72cm}
+
+{\Large\bfseries \CourseName\par}
+\vspace{0.22cm}
+{\large \ProjectShortName\par}
+\vspace{0.72cm}
+
+{\LARGE\bfseries \ReportTitle\par}
+\vspace{0.28cm}
+{\Large \ReportSubtitle\par}
+\vspace{0.42cm}
+{\large\scshape \CheckpointName\par}
+
+\vspace{0.8cm}
+\begin{tcolorbox}[
+  width=.88\textwidth,
+  colback=reportlight,
+  colframe=reportline,
+  boxrule=.6pt,
+  arc=1.5pt,
+  left=10pt,
+  right=10pt,
+  top=10pt,
+  bottom=10pt
+]
+\centering
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}ll@{}}
+\textbf{\AuthorOne}   & Student ID: \AuthorOneId\\
+\textbf{\AuthorTwo}   & Student ID: \AuthorTwoId\\
+\textbf{\AuthorThree} & Student ID: \AuthorThreeId\\
+\textbf{\AuthorFour}  & Student ID: \AuthorFourId
+\end{tabular}
+\end{tcolorbox}
+
+\ifReportDraft
+  \vspace{0.3cm}
+  {\normalsize Instructor: \DraftField{instructor name}\par}
+\fi
+
+\vfill
+{\normalsize \ReportDate\par}
+\vspace{0.25cm}
+\textcolor{vguorange}{\rule{.82\textwidth}{1.1pt}}\par
+\end{titlepage}
+

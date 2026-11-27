@@ -1,0 +1,37 @@
+{
+  "latex-workshop.latex.autoBuild.run": "onSave",
+  "latex-workshop.latex.outDir": "%DIR%/build",
+  "latex-workshop.latex.recipe.default": "first",
+  "latex-workshop.latex.tools": [
+    {
+      "name": "make-draft",
+      "command": "make",
+      "args": [
+        "pdf"
+      ]
+    },
+    {
+      "name": "make-final",
+      "command": "make",
+      "args": [
+        "final"
+      ]
+    }
+  ],
+  "latex-workshop.latex.recipes": [
+    {
+      "name": "Build draft report",
+      "tools": [
+        "make-draft"
+      ]
+    },
+    {
+      "name": "Build final-mode report",
+      "tools": [
+        "make-final"
+      ]
+    }
+  ],
+  "latex-workshop.view.pdf.viewer": "tab"
+}
+

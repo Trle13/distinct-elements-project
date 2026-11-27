@@ -1,0 +1,119 @@
+\section{Introduction and problem formulation}
+\label{sec:introduction}
+
+\subsection{Problem statement and formulation}
+\label{sec:problem}
+
+Counting distinct objects is a fundamental problem in the data-streaming
+model. Given a stream, the task is to estimate how many different objects
+have appeared without storing the entire stream. This problem is commonly
+called the distinct-elements problem or the \(F_0\)-estimation problem
+\citep{chakraborty2023distinct}.
+
+Following the formulation of \citet{chakraborty2023distinct}, let
+\(
+  \Stream=\langle a_1,a_2,\ldots,a_m\rangle
+\)
+be a fixed stream of length \(m\ge 1\) over the universe \([n]\), where
+\(n\ge 2\). For every prefix length \(j\in\{1,\ldots,m\}\), define
+\[
+  S_j=\{x\in[n]: \exists\,t\le j\text{ such that }a_t=x\},
+  \qquad
+  \Fzero=|S_m|.
+\]
+Thus, \(S_j\) is the set of distinct items among the first \(j\) positions
+of \(\Stream\), and repeated occurrences of the same item are counted only
+once. Given \(0<\varepsilon,\delta<1\), the objective is to output an
+estimate \(\widehat F_0\) such that
+\begin{equation}
+  \Pr\!\left[
+    (1-\varepsilon)\Fzero
+    \le \widehat F_0
+    \le (1+\varepsilon)\Fzero
+  \right]
+  \ge 1-\delta.
+  \label{eq:objective}
+\end{equation}
+All probabilities and expectations below are taken over the estimator's
+random choices. The stream is fixed and may have arbitrary order and
+repetitions. We write \(\log_2\) for the base-two logarithm and \(\ln\) for
+the natural logarithm; exponential functions are written as \(\exp(\cdot)\).
+
+\subsection{A simple sampling estimator}
+\label{sec:estimator}
+
+The paper observes that existing space-efficient estimators are difficult to
+present at the undergraduate-textbook level because their descriptions and
+analyses rely on concepts such as pairwise independence and universal hash
+functions. It therefore introduces a simple sampling-based estimator whose
+analysis requires only basic probability and tail bounds
+\citep{chakraborty2023distinct}.
+
+The estimator maintains a sample set \(\Sample\) and a current sampling rate
+\(p\). On each arrival, it removes any stored copy of that item and resamples
+the arriving item with probability \(p\). Whenever the sample reaches a
+threshold, the algorithm halves both the sample and \(p\); after the stream
+ends, it returns the scaled sample size \(|\Sample|/p\). Following
+\citet{chakraborty2023distinct}, define the threshold by
+\begin{equation}
+  \thresh
+  =\left\lceil
+    \frac{12}{\varepsilon^2}
+    \log_2\!\left(\frac{8m}{\delta}\right)
+  \right\rceil.
+  \label{eq:threshold}
+\end{equation}
+The complete estimator is stated in \cref{alg:estimator}.
+
+\begin{algorithmbox}{alg:estimator}{\(\Fzero\)-Estimator with early failure}
+\alginput{Stream \(\Stream=\langle a_1,\ldots,a_m\rangle\), accuracy \(\varepsilon\), failure parameter \(\delta\).}
+\algline{1}{Set \(p\gets1\), \(\Sample\gets\varnothing\), and compute \(\thresh\) from \cref{eq:threshold}.}
+\algline{2}{\textbf{for} \(i=1,2,\ldots,m\) \textbf{do}}
+\algline{3}{\(\quad\Sample\gets\Sample\setminus\{a_i\}\).}
+\algline{4}{\(\quad\)With probability \(p\), set \(\Sample\gets\Sample\cup\{a_i\}\).}
+\algline{5}{\(\quad\textbf{if }|\Sample|=\thresh\textbf{ then}\)}
+\algline{6}{\(\qquad\)Independently discard every item in \(\Sample\) with probability \(1/2\).}
+\algline{7}{\(\qquad p\gets p/2\).}
+\algline{8}{\(\qquad\textbf{if }|\Sample|=\thresh\textbf{ then return }\bot\).}
+\algline{9}{\textbf{return} \(|\Sample|/p\).}
+\end{algorithmbox}
+
+\begin{theorem}[Theorem 2 of \citet{chakraborty2023distinct}]
+\label{thm:main}
+For every data stream \(\Stream\) and all \(0<\varepsilon,\delta<1\),
+\cref{alg:estimator} outputs an \((\varepsilon,\delta)\)-approximation of
+\(\Fzero\). In the worst case, it uses
+\[
+  O\!\left(
+    \frac{1}{\varepsilon^2}
+    \log_2 n
+    \left(\log_2 m+\log_2\frac{1}{\delta}\right)
+  \right)
+\]
+bits of space.
+\end{theorem}
+
+\subsection{Objective, midterm scope, and report structure}
+\label{sec:objectives}
+
+The objective of this work is to replicate the target paper in two
+complementary ways. First, we reconstruct in our own words the correctness,
+space, and time analysis of the estimator. Second, we implement the estimator
+and evaluate its empirical accuracy, resource use, and update time against an
+exact counter and approximate baselines. These tasks follow the Project~9
+brief, which requires an implementation with unit tests, a self-contained
+proof, and a first empirical accuracy study for the midterm checkpoint
+\citep{advancedAlgorithmsProjects2026}.
+
+This report documents midterm progress rather than the completed final
+project. Consequently, work that has not yet been verified is explicitly
+marked as a placeholder, and planned large-scale experiments and extensions
+are deferred to the final-version plan in \cref{sec:final-plan}.
+
+The remainder of the report is organized as follows.
+\Cref{sec:theory} gives the written proof of the space, time, and correctness
+bounds. \Cref{sec:implementation} describes the Python implementation of the
+target estimator and the comparison baselines. \Cref{sec:methodology}
+specifies the experimental design, and \cref{sec:results} reports and discusses
+the verified results. Finally, \cref{sec:conclusion} summarizes the midterm
+checkpoint and records the plan for the final version.

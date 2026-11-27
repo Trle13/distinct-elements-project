@@ -1,0 +1,72 @@
+\section*{Appendix}
+\phantomsection
+\addcontentsline{toc}{section}{Appendix}
+\setcounter{subsection}{0}
+\renewcommand{\thesubsection}{A.\arabic{subsection}}
+\renewcommand{\theHsubsection}{appendix.\arabic{subsection}}
+
+\subsection{Fixed-probability benchmark and unbiasedness}
+\label{app:fixed-p-unbiased}
+
+Consider first a non-adaptive version of the estimator in which
+\(p\in(0,1]\) is fixed for the entire stream and no thinning takes place.
+For each distinct item \(a\in S_m\), let \(I_a\) indicate whether the item is
+retained after its final occurrence.  The delete-then-resample rule gives
+\[
+  \Pr[I_a=1]=p.
+\]
+The final occurrences of distinct items use independent random coins, so
+\[
+  |\Sample_m|=\sum_{a\in S_m} I_a
+  \sim\Bin(\Fzero,p),
+  \qquad
+  \mathbb E[|\Sample_m|]
+  =\sum_{a\in S_m}\mathbb E[I_a]
+  =p\Fzero.
+\]
+Because \(p\) is a constant, it can be taken outside the expectation.
+Therefore the scaled estimator is unbiased:
+\[
+  \mathbb E[\widehat F_0]
+  =\mathbb E\!\left[\frac{|\Sample_m|}{p}\right]
+  =\frac{\mathbb E[|\Sample_m|]}{p}
+  =\Fzero.
+\]
+
+This calculation cannot simply be conditioned on the adaptive terminal
+value of \(p\) in \cref{alg:relaxed}, because that value is selected using
+the same sample history.  The fixed-level variables \(Z_{m,k}\) introduced
+in \cref{lem:pathwise} restore the required binomial experiment for each
+deterministic level \(k\).
+
+\subsection{Small sampling probabilities and the cutoff event}
+\label{app:small-p-problems}
+
+Even in the fixed-\(p\) setting, taking \(p\) too small creates two related
+statistical problems.
+
+First, the expected number of retained items is
+\(\mu=p\Fzero\).  When \(\mu\) is small, the sample contains little
+information and may even be empty with substantial probability:
+\[
+  \Pr[|\Sample_m|=0]=(1-p)^{\Fzero}.
+\]
+Correspondingly, the relative-error Chernoff exponent
+\(\varepsilon^2p\Fzero/3\) is small and does not give a useful
+high-probability guarantee.
+
+Second, division by a small \(p\) magnifies every unit of sampling error by
+the factor \(1/p\).  For a fixed probability,
+\[
+  \operatorname{Var}\!\left(\frac{|\Sample_m|}{p}\right)
+  =\frac{\Fzero(1-p)}{p},
+  \qquad
+  \frac{\operatorname{Var}(\widehat F_0)}{\Fzero^2}
+  =\frac{1-p}{p\Fzero}.
+\]
+Thus the relative variance grows as \(p\Fzero\) decreases.
+
+The event \(\BadTwo\) identifies precisely the executions in which the final
+probability falls below the cutoff used in the proof.  On
+\(\overline{\BadTwo}\), we have
+\(p_m\Fzero\ge\thresh/4\), so neither problem occurs.

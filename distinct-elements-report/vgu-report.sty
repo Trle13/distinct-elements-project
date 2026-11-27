@@ -1,0 +1,116 @@
+% Adapted report style inspired by Willian Chamma's CC BY 4.0 UTFPR
+% class-notes template. See ATTRIBUTION.md for the source and license.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{vgu-report}[2026/11/26 VGU Project 9 report style]
+
+\RequirePackage[left=.9in,right=.9in,bottom=1in,top=1.12in,headsep=16pt]{geometry}
+\RequirePackage[T1]{fontenc}
+\RequirePackage[utf8]{inputenc}
+\RequirePackage{lmodern}
+
+% The local TeX installation does not include T5 Vietnamese fonts. These
+% mappings preserve the team members' names under pdfLaTeX.
+\newcommand{\vietnameseuhornacute}{%
+  \leavevmode
+  \ooalign{%
+    \hfil\'{u}\hfil\cr
+    \hidewidth\raisebox{0.52ex}{\kern0.48em\scriptsize\textquotesingle}\hidewidth\cr
+  }%
+}
+\DeclareUnicodeCharacter{1EA5}{\'{\^{a}}} % ấ
+\DeclareUnicodeCharacter{1EAD}{\d{\^{a}}} % ậ
+\DeclareUnicodeCharacter{1EA1}{\d{a}}     % ạ
+\DeclareUnicodeCharacter{1EC7}{\d{\^{e}}} % ệ
+\DeclareUnicodeCharacter{1EC5}{\~{\^{e}}} % ễ
+\DeclareUnicodeCharacter{1EE9}{\vietnameseuhornacute} % ứ
+\DeclareUnicodeCharacter{1ED9}{\d{\^{o}}} % ộ
+
+\RequirePackage{microtype}
+\RequirePackage{graphicx}
+\RequirePackage{amsmath,amssymb,amsthm,mathtools}
+\RequirePackage{booktabs}
+\RequirePackage{tabularx}
+\RequirePackage{array}
+\RequirePackage{natbib}
+\RequirePackage{xcolor}
+\RequirePackage{hyperref}
+\RequirePackage[nameinlink,capitalise,noabbrev]{cleveref}
+\RequirePackage{enumitem}
+\RequirePackage[most]{tcolorbox}
+\RequirePackage{fancyhdr}
+\RequirePackage{xparse}
+\RequirePackage{caption}
+
+\definecolor{vguorange}{HTML}{F58220}
+\definecolor{reportblue}{HTML}{234A73}
+\definecolor{reportlight}{HTML}{F5F7F9}
+\definecolor{reportline}{HTML}{657786}
+
+\setlist{nosep,leftmargin=*}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=reportblue,
+  citecolor=reportblue,
+  urlcolor=reportblue
+}
+\captionsetup{font=small,labelfont=bf}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setlength{\headheight}{34pt}
+\allowdisplaybreaks
+
+\providecommand{\ReportLogoPath}{assets/logos/VGU-Logo.png}
+\providecommand{\ReportRunningTitle}{Midterm Paper Replication}
+\providecommand{\ProjectShortName}{Project 9}
+\providecommand{\InstitutionShortName}{VGU}
+
+\fancypagestyle{vgureport}{%
+  \fancyhf{}%
+  \fancyhead[L]{\includegraphics[width=2.45cm]{\ReportLogoPath}}%
+  \fancyhead[C]{\small\scshape \ReportRunningTitle}%
+  \fancyhead[R]{\small\scshape \ProjectShortName}%
+  \fancyfoot[L]{\small \InstitutionShortName}%
+  \fancyfoot[C]{\small\itshape Last revised: \today}%
+  \fancyfoot[R]{\small \thepage}%
+  \renewcommand{\headrulewidth}{0.5pt}%
+  \renewcommand{\footrulewidth}{0pt}%
+}
+
+% One switch controls whether incomplete-section guidance appears in the PDF.
+\newif\ifReportDraft
+\ReportDrafttrue
+
+\NewDocumentCommand{\ReportPlaceholder}{m m m}{%
+  \ifReportDraft
+    \begin{tcolorbox}[
+      enhanced,
+      breakable,
+      colback=vguorange!4,
+      colframe=vguorange!75!black,
+      boxrule=.65pt,
+      arc=1.5pt,
+      left=8pt,
+      right=8pt,
+      top=7pt,
+      bottom=7pt,
+      title={Draft placeholder --- #1},
+      fonttitle=\bfseries,
+      coltitle=black,
+      colbacktitle=vguorange!18
+    ]
+      \textbf{Required content}
+
+      #2
+
+      \medskip
+      \textbf{Required evidence}
+
+      #3
+    \end{tcolorbox}
+  \fi
+}
+
+\NewDocumentCommand{\DraftField}{m}{%
+  \ifReportDraft\textcolor{vguorange!75!black}{[#1]}\fi
+}
