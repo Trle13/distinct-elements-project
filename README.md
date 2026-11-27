@@ -21,9 +21,7 @@
 
 This repository implements Advanced Algorithms Project 9, **Counting Distinct
 Elements in a Stream with a Textbook Sampling Algorithm**, and combines its
-experiment pipeline with the LaTeX replication report. The authoritative
-requirements are in the [course project brief](../docs/advanced_algorithms_projects.pdf).
-
+experiment pipeline with the LaTeX replication report. 
 The project replicates Chakraborty, Vinodchandran, and Meel's *Distinct
 Elements in Streams: An Algorithm for the (Text) Book* (ESA 2022,
 [DOI 10.4230/LIPIcs.ESA.2022.34](https://doi.org/10.4230/LIPIcs.ESA.2022.34),
