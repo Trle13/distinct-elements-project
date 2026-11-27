@@ -1,0 +1,22 @@
+{
+  "name": "Distinct elements experiments and report",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  },
+  "postCreateCommand": "make setup && make doctor && make report",
+  "remoteUser": "vscode",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "james-yu.latex-workshop",
+        "ms-python.python"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+        "latex-workshop.latex.outDir": "%WORKSPACE_FOLDER%/distinct-elements-report/build",
+        "latex-workshop.view.pdf.viewer": "tab"
+      }
+    }
+  }
+}

@@ -1,20 +1,18 @@
 # Project 9: Distinct Elements Midterm Report
 
-Standalone LaTeX source for the Advanced Algorithms Project 9 midterm paper
-replication checkpoint. The report preserves the completed mathematical proof
-and contains explicit draft placeholders for team material that still requires
-verified code, experiments, or review.
-
-The repository intentionally contains no implementation results and has no
-runtime dependency on the surrounding course workspace.
+LaTeX source for the Advanced Algorithms Project 9 midterm paper replication
+checkpoint. The report preserves the completed mathematical proof and contains
+explicit draft placeholders for team material that still requires verified
+code, experiments, or review. It shares the combined repository environment
+documented in the [root README](../README.md).
 
 ## Quick start
 
-After opening a terminal in the repository root, run:
+After opening a terminal in the combined repository root, run:
 
 ```bash
 make doctor
-make pdf
+make report
 ```
 
 `make doctor` checks the LaTeX commands, required packages, and VGU logo. The
@@ -26,27 +24,28 @@ layout check.
 
 ## GitHub Codespaces
 
-The repository includes `.devcontainer/devcontainer.json` and a Dockerfile with
-the complete LaTeX toolchain. A teammate does not need to install LaTeX locally
-when using Codespaces.
+The combined repository includes root-level `.devcontainer/` settings with the
+complete Python and LaTeX toolchains. A teammate does not need to install
+Python or LaTeX locally when using Codespaces.
 
-1. Push this folder as the root of a GitHub repository.
+1. Push the combined project as the root of a GitHub repository.
 2. On the repository page, select **Code**, then **Codespaces**, then
    **Create codespace on this branch**.
 3. Wait for the container setup to finish. The first build takes longer because
    the TeX packages are installed into the development container.
-4. The setup automatically runs `make doctor && make pdf`.
-5. Open `build/main.pdf` in the editor. The installed LaTeX Workshop extension
-   can display it in a VS Code tab.
+4. The setup automatically creates `.venv`, installs all Python dependencies,
+   checks the LaTeX toolchain, and builds the report.
+5. Open `distinct-elements-report/build/main.pdf` in the editor. The installed
+   LaTeX Workshop extension can display it in a VS Code tab.
 
 If the automatic build was interrupted, open the Codespaces terminal and run:
 
 ```bash
 make doctor
-make pdf
+make report
 ```
 
-After changing `.devcontainer/Dockerfile` or `devcontainer.json`, use
+After changing the root `.devcontainer/Dockerfile` or `devcontainer.json`, use
 **Codespaces: Rebuild Container** from the command palette.
 
 ## Local setup
@@ -57,9 +56,9 @@ This is the closest local equivalent to Codespaces and avoids installing TeX on
 the host machine.
 
 1. Install Docker Desktop, VS Code, and the **Dev Containers** VS Code extension.
-2. Clone the repository and open its root directory in VS Code.
+2. Clone the repository and open the combined project root in VS Code.
 3. Run **Dev Containers: Reopen in Container** from the command palette.
-4. Wait for `make doctor && make pdf` to complete.
+4. Wait for the environment setup and report build to complete.
 
 The development container and Codespaces use the same checked-in configuration.
 
@@ -80,11 +79,11 @@ sudo apt-get install -y \
   texlive-latex-recommended
 ```
 
-Then build from the repository root:
+Then build from the combined repository root:
 
 ```bash
 make doctor
-make pdf
+make report
 ```
 
 For Windows teammates, WSL 2 with Ubuntu is the recommended native workflow.
@@ -100,7 +99,7 @@ Homebrew, one suitable installation is:
 brew install --cask mactex-no-gui
 eval "$(/usr/libexec/path_helper -s)"
 make doctor
-make pdf
+make report
 ```
 
 If TeX was installed while the terminal was open, start a new terminal before
@@ -128,21 +127,14 @@ boxes.
 | Command | Purpose | Output |
 | --- | --- | --- |
 | `make doctor` | Check commands, packages, and required assets | Terminal status |
-| `make pdf` | Build the editable draft with placeholder boxes | `build/main.pdf` |
-| `make final` | Build with placeholder boxes suppressed | `build/final.pdf` |
-| `make watch` | Rebuild the draft whenever a source file changes | `build/main.pdf` |
-| `make clean` | Remove generated LaTeX files | `build/` contents |
+| `make report` | Build the editable draft with placeholder boxes | `distinct-elements-report/build/main.pdf` |
+| `make report-final` | Build with placeholder boxes suppressed | `distinct-elements-report/build/final.pdf` |
+| `make watch-report` | Rebuild the draft whenever a source file changes | `distinct-elements-report/build/main.pdf` |
+| `make clean-report` | Remove generated LaTeX files | `distinct-elements-report/build/` contents |
 
 Suppressing placeholders does not make an incomplete section complete. Replace
 each placeholder with reviewed content before using final-mode output for a
 submission.
-
-## VS Code editing
-
-The recommended LaTeX Workshop extension and project settings are checked in
-under `.vscode/`. Saving a TeX file triggers the **Build draft report** recipe.
-The command palette also exposes **LaTeX Workshop: Build with recipe**, where a
-teammate can select either the draft or final-mode recipe.
 
 Generated files stay under `build/` and are excluded from Git. Teammates should
 commit LaTeX sources, references, and reviewed figures or tables, not local PDF
@@ -150,9 +142,10 @@ build artifacts.
 
 ## Overleaf
 
-Upload the entire repository folder as a project and select `main.tex` as the
-main document with the pdfLaTeX compiler. All styles, references, and the logo
-are stored inside the repository; no `/mnt/c` or parent-workspace path is used.
+Upload the `distinct-elements-report/` folder as an Overleaf project and select
+`main.tex` as the main document with the pdfLaTeX compiler. All styles,
+references, and the logo needed by the report are stored inside that folder;
+no `/mnt/c` or parent-workspace path is used.
 
 ## Common problems
 
@@ -160,12 +153,12 @@ are stored inside the repository; no `/mnt/c` or parent-workspace path is used.
   setup or reopen the project in the development container.
 - **A `.sty` or `.bst` file is missing:** run `make doctor`. On Ubuntu/WSL,
   reinstall the listed TeX Live package groups.
-- **References show as `??`:** use `make clean`, then `make pdf`. `latexmk`
+- **References show as `??`:** use `make clean-report`, then `make report`. `latexmk`
   automatically runs the required pdfLaTeX and BibTeX passes.
 - **The logo is missing:** confirm that
   `assets/logos/VGU-Logo.png` exists with the same capitalization.
 - **Codespaces setup failed halfway:** rebuild the container, then run
-  `make doctor && make pdf` in the terminal.
+  `make setup && make doctor && make report` from the combined project root.
 - **A section file does not compile:** build `main.tex`; section files are not
   standalone documents.
 
@@ -190,14 +183,12 @@ approximate baseline B.
 - `vgu-report.sty` contains the adapted VGU page design and draft interface.
 - `assets/logos/VGU-Logo.png` is the vendored report logo.
 - `figures/` and `tables/` are reserved for verified generated artifacts.
-- `.devcontainer/` defines the Codespaces and Dev Containers environment.
-- `.vscode/` contains the shared LaTeX Workshop recipes.
+- Root `.devcontainer/` defines the combined Codespaces and Dev Containers environment.
 - `ATTRIBUTION.md` records the visual-template source and license.
 
 ## Branch workflow
 
-When this folder becomes its own Git repository, keep the submitted checkpoint
-on a `midterm` branch. Create `final` from the accepted midterm state, then add
-large-scale and real-stream experiments and the selected sliding-window or
-multi-stream extension there. No Git repository or remote is initialized by
-this scaffold.
+Manage branches from the combined repository root. Keep the submitted
+checkpoint on a `midterm` branch, then create `final` from the accepted midterm
+state before adding large-scale and real-stream experiments or the selected
+sliding-window or multi-stream extension.

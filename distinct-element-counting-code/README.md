@@ -13,17 +13,18 @@ before adding HLL, KMV, or another baseline.
 
 ## Setup
 
-Python 3.10 or newer is required. Run commands from this directory.
+Python 3.10 or newer is required. The combined repository owns one virtual
+environment at `../.venv`; see the [root README](../README.md) for the complete
+setup. From the repository root, run:
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install numpy pandas matplotlib pytest
-python -m pytest -q tests
+make setup
+make test
 ```
 
-Generated `results/`, `figures/`, local datasets, virtual environments, and
-caches are ignored by Git.
+Activate `../.venv` before running the module commands below directly from this
+directory. Generated `results/`, `figures/`, local datasets, virtual
+environments, and caches are ignored by Git.
 
 ## Experiment coverage
 
@@ -96,4 +97,4 @@ tests/        estimator, stream, contract, and harness tests
 ```
 
 The previous local implementation is preserved at
-`../archived-distinct-element-counting-code/` for reference only.
+`../../archived-distinct-element-counting-code/` for reference only.

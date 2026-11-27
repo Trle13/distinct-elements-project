@@ -8,6 +8,9 @@ RUN apt-get update \
         lmodern \
         make \
         poppler-utils \
+        python3 \
+        python3-pip \
+        python3-venv \
         texlive-bibtex-extra \
         texlive-fonts-recommended \
         texlive-latex-base \
@@ -15,4 +18,3 @@ RUN apt-get update \
         texlive-latex-recommended \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
-
