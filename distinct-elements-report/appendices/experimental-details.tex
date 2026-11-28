@@ -20,7 +20,8 @@ E1 accuracy & \(\Pr[\Error] \le 5\delta/8 < \delta\), where \(\Error\) is
   \((\varepsilon,\delta)\); how much of \(\varepsilon\) is used \\
 E1 space & the sample never holds more than
   \(\thresh = \lceil 12\varepsilon^{-2}\log_2(8m/\delta) \rceil\) items
-  (\cref{sec:space}) &
+  (\cref{sec:space}); space is counted in 64-bit identifiers, so the \(\log\)
+  of the universe size in the bit bound is constant &
   the bound holds in every run; the space does not grow with \(\Fzero\); it
   scales as \(\varepsilon^{-2}\), \(\log(1/\delta)\) and \(\log m\) \\
 E1 time & the expected amortised update time is \(O(1)\) (\cref{sec:time}) &
