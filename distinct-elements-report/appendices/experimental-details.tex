@@ -1,0 +1,237 @@
+\clearpage
+\section*{Appendix B. Experimental details}
+\addcontentsline{toc}{section}{Appendix B. Experimental details}
+\label{app:experimental-details}
+\setcounter{table}{0}
+\renewcommand{\thetable}{B.\arabic{table}}
+
+\begin{table}[htbp]
+\centering\small
+\caption{The statement of the proof that each experiment tests.}
+\label{tab:proof-steps}
+\begin{tabularx}{\linewidth}{@{}p{2.1cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Exp. & Statement tested & What is checked \\
+\midrule
+E1 accuracy & \(\Pr[\Error] \le 5\delta/8 < \delta\), where \(\Error\) is
+  returning \(\bot\) or an estimate outside
+  \([(1-\varepsilon)\Fzero, (1+\varepsilon)\Fzero]\) (\cref{sec:correctness}) &
+  the failure rate stays below \(\delta\) for every stream and
+  \((\varepsilon,\delta)\); how much of \(\varepsilon\) is used \\
+E1 space & the sample never holds more than
+  \(\thresh = \lceil 12\varepsilon^{-2}\log_2(8m/\delta) \rceil\) items
+  (\cref{sec:space}) &
+  the bound holds in every run; the space does not grow with \(\Fzero\); it
+  scales as \(\varepsilon^{-2}\), \(\log(1/\delta)\) and \(\log m\) \\
+E1 time & the expected amortised update time is \(O(1)\) (\cref{sec:time}) &
+  the time per item and the halving work per item do not grow with
+  \(\thresh_c\) or \(m\) \\
+E2 & \(\thresh\) is set so that three worst-case bounds hold at once, each a
+  Chernoff bound (\cref{lem:chernoff}) combined with a union bound over up to
+  \(m\) positions or \(m+1\) levels, the source of \(\log_2(8m/\delta)\) &
+  the smallest fraction \(c\) of \(\thresh\) that still meets \(\delta\),
+  i.e.\ the slack these steps introduce \\
+E3 & the estimator uses \(O(\varepsilon^{-2}\log(m/\delta))\) space &
+  accuracy at equal memory and memory at equal target error, against the
+  exact counter and the WP4 baselines; time per item \\
+E4 & \Cref{thm:main} holds for every stream fixed in advance, in any order and
+  with repetitions (\cref{sec:problem}) &
+  reordering the same items, including unfavourable orders, leaves the error
+  distribution unchanged; for hash-based baselines the estimates are
+  identical \\
+E5 & as E1 and E3 & the conclusions hold on two real log streams (final
+  report) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Construction of the synthetic streams (NumPy \texttt{default\_rng},
+stream seed 0, \(m = 100{,}000\)).}
+\label{tab:streams}
+\begin{tabularx}{\linewidth}{@{}p{2.8cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Stream & Details \\
+\midrule
+S1 uniform & Each draw is uniform on \(\{1,\dots,10^5\}\). About \(1/e\) of
+  the values are never drawn, so
+  \(\Fzero \approx (1 - 1/e)\cdot 10^5 \approx 63{,}212\); this stream has
+  63,249. \\
+S2 all-distinct & A random permutation of \(1,\dots,m\), so \(\Fzero = m\). \\
+S3 Zipf & Draws from \(\{1,\dots,10^6\}\) with \(\Pr[k] \propto k^{-1.1}\);
+  the probabilities are built explicitly because NumPy's Zipf sampler has no
+  upper bound. Value 1 occurs 12,580 times; 18,943 values occur once. \\
+S4 heavy repeats & 300 values repeated to length \(m\), so
+  \(\Fzero = 300 < \thresh\). Used only in unit tests. \\
+S5 reordered & The items of S3 in four orders: \emph{random} (shuffled),
+  \emph{sorted} (ascending), \emph{bursts} (all copies of a value adjacent,
+  values in random order), \emph{new items last} (most frequent values first,
+  values occurring once at the end). \(\Fzero\) is unchanged. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering\small
+\begin{minipage}[t]{0.46\linewidth}
+\centering
+\caption{Thresholds \(\thresh\) from \cref{eq:threshold} for the E1 grid
+(\(m = 100{,}000\)).}
+\label{tab:tau}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\(\varepsilon\) & \(\delta = 0.01\) & \(\delta = 0.1\) \\
+\midrule
+0.2 & 7,877 & 6,880 \\
+0.3 & 3,501 & 3,058 \\
+0.5 & 1,261 & 1,101 \\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.46\linewidth}
+\centering
+\caption{Scaled thresholds \(\thresh_c\) used in E2
+(\(\varepsilon = 0.2\), \(\delta = 0.1\)).}
+\label{tab:tauc}
+\begin{tabular}{@{}lrlr@{}}
+\toprule
+\(c\) & \(\thresh_c\) & \(c\) & \(\thresh_c\) \\
+\midrule
+1    & 6,880 & 1/32  & 215 \\
+1/2  & 3,440 & 1/64  & 108 \\
+1/4  & 1,720 & 1/128 & 54 \\
+1/8  & 860   & 1/256 & 27 \\
+1/16 & 430   &       &    \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{table}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Experiment configurations; each runs with 2,000 algorithm seeds.}
+\label{tab:configs}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}Xrr@{}}
+\toprule
+Exp. & Parameters & Configs & Runs \\
+\midrule
+E1 & S1--S3; \(\varepsilon \in \{0.2, 0.3, 0.5\}\);
+  \(\delta \in \{0.01, 0.1\}\); \(c = 1\) & 18 & 36,000 \\
+E1 (\(m\)-sweep) & S2; \(m \in \{10^4, 10^5, 10^6\}\); \(\varepsilon = 0.2\);
+  \(\delta = 0.1\); 200 seeds & 3 & 600 \\
+E2 & S1--S3; \(\varepsilon = 0.2\); \(\delta = 0.1\);
+  \(c \in \{2^0, \dots, 2^{-8}\}\) & 27 & 54,000 \\
+E4 & S5 in 4 orders; \(\varepsilon = 0.2\); \(\delta = 0.1\);
+  \(c \in \{1, 1/16\}\) & 8 & 16,000 \\
+E3 & memory budgets and target errors fixed when the WP4 estimators are
+  integrated & --- & --- \\
+\midrule
+Total (run) & & 53 & 106,000 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Metrics recorded for each run (output \(\widehat F_0\), true count
+\(\Fzero\)).}
+\label{tab:metrics}
+\begin{tabularx}{\linewidth}{@{}p{3.4cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Metric & Definition \\
+\midrule
+Relative error & \(|\widehat F_0 - \Fzero|/\Fzero\), the quantity bounded by
+  \cref{eq:objective} \\
+Signed error & \((\widehat F_0 - \Fzero)/\Fzero\), used to detect bias \\
+Guarantee failure & the run returns \(\bot\) or its relative error exceeds
+  \(\varepsilon\) \\
+Failure rate & \(\widehat\delta = k/n\) over the \(n\) runs of a
+  configuration \\
+Wilson upper bound &
+  \(\displaystyle \delta^+ = \frac{\widehat\delta + \frac{z^2}{2n}
+  + z\sqrt{\frac{\widehat\delta(1-\widehat\delta)}{n} + \frac{z^2}{4n^2}}}
+  {1 + \frac{z^2}{n}}\),
+  \(z = 1.96\); about \(3.8/n\) when \(k = 0\) \\
+Stored elements, halvings & largest sample size reached (at most
+  \(\thresh_c\)) and number of times \(p\) was halved \\
+Memory & logical memory under the common model
+  (\cref{sec:estimators-workloads}) \\
+Halving work & \(h\thresh_c/m\), an upper bound on the coin flips per item
+  spent in halvings \\
+Update time & wall-clock time for the whole stream
+  (\texttt{time.perf\_counter\_ns}) divided by \(m\); stream generation and
+  the exact count are not timed \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Failure events of \cref{sec:correctness} and how each is identified
+in a run.}
+\label{tab:events}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}Xr@{}}
+\toprule
+Event & Identified by & Bound (\(c = 1\)) \\
+\midrule
+\(\Fail\) & the run returns \(\bot\) & \(\delta/8\) \\
+\(\BadTwo\) & final \(p = 2^{-h}\) below the cutoff, i.e.\ \(h > \ell\) with
+  \(\ell = \lfloor \log_2(4\Fzero/\thresh) \rfloor\) & \(\delta/4\) \\
+\(\ErrorTwo \cap \overline{\BadTwo}\) & relative error \(> \varepsilon\)
+  although \(h \le \ell\) & \(\delta/4\) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Consistency checks between each run and the analysis of
+\cref{sec:theory}; a violation indicates an implementation error.}
+\label{tab:checks}
+\begin{tabularx}{\linewidth}{@{}p{2.8cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Check & Expected behaviour \\
+\midrule
+Space & the largest sample size never exceeds \(\thresh_c\)
+  (\cref{sec:space}) \\
+Exactness & when \(\Fzero < \thresh\), no halving occurs and the output equals
+  \(\Fzero\) (tested on S4) \\
+Halvings & \(h\) is close to \(\lceil \log_2(\Fzero/\thresh) \rceil\) and at
+  most \(\ell\); e.g.\ S2 with \(\thresh = 6{,}880\) gives 4 and \(\ell = 5\) \\
+Unbiasedness & the mean signed error is zero within its standard error
+  (\cref{app:fixed-p-unbiased}) \\
+Update time & the median time per item does not grow with \(\thresh_c\) or
+  with the number of halvings (\cref{sec:time}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Implementation and reproducibility.}
+\label{tab:impl}
+\begin{tabularx}{\linewidth}{@{}p{2.8cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Item & Detail \\
+\midrule
+Random choices & each run creates \texttt{random.Random(seed)}; a choice with
+  probability \(q\) draws \(u \in [0,1)\) and succeeds if \(u < q\) \\
+Sample storage & a Python \texttt{dict} (insertion order), so the elements
+  removed in a halving do not depend on randomised hashing \\
+Isolation & each run builds a fresh estimator; streams are cached per worker
+  and never modified \\
+Execution & runs are distributed over the CPU cores in chunks of 25 seeds \\
+Storage & one CSV row per run (configuration, both seeds, true count,
+  estimate, error, failure flag, stored elements, halvings, threshold, memory,
+  time per item); raw files are never edited \\
+Resumption & (configuration, seed) pairs already in the file are skipped, so
+  an interrupted experiment restarts without duplicates \\
+\(\bot\) runs & recorded with the failure flag set and an empty estimate;
+  never dropped \\
+Commands & \texttt{make setup} (environment), \texttt{make test} (unit tests),
+  \texttt{make experiments} (raw CSV files), \texttt{make analyze} (tables and
+  figures) \\
+\bottomrule
+\end{tabularx}
+\end{table}
