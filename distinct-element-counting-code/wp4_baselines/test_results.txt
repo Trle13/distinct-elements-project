@@ -1,0 +1,13 @@
+test_accuracy_smoke (test_baselines.BaselineTests.test_accuracy_smoke) ... ok
+test_duplicates_and_order (test_baselines.BaselineTests.test_duplicates_and_order) ... ok
+test_empty (test_baselines.BaselineTests.test_empty) ... ok
+test_exact (test_baselines.BaselineTests.test_exact) ... ok
+test_hll_registers (test_baselines.BaselineTests.test_hll_registers) ... ok
+test_invalid_parameters (test_baselines.BaselineTests.test_invalid_parameters) ... ok
+test_kmv_invariant (test_baselines.BaselineTests.test_kmv_invariant) ... ok
+test_kmv_small (test_baselines.BaselineTests.test_kmv_small) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.023s
+
+OK
