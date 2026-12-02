@@ -55,11 +55,14 @@ analyses depend on tools such as pairwise independence and universal
 hashing, which places them outside a typical undergraduate course. The
 authors therefore propose a sampling-based estimator whose analysis needs
 only basic probability and a Chernoff tail bound. The estimator is often
-called the CVM algorithm, after its authors. The paper first appeared at
+called the CVM algorithm. That name does not appear in the original paper:
+Knuth introduced it later from the initials of Chakraborty, Vinodchandran,
+and Meel, and subsequent work adopted it for the original estimator
+\citep{knuth2023cvm,karayel2025verification}. The paper first appeared at
 ESA~2022; we follow its revised arXiv version~2, which corrects an error in
-the proof of one supporting claim, along with several smaller errors, and
+the proof of one supporting claim and
 leaves the algorithm and the main theorem unchanged
-\citep{chakraborty2023distinct}.
+\citep{chakraborty2022esa,chakraborty2023distinct}.
 
 The estimator maintains a sample set \(\Sample\) and a current sampling
 probability \(p\), initially \(1\). When an item arrives, the estimator first
@@ -95,7 +98,7 @@ The threshold depends on the stream length \(m\), so the estimator must know
 \algline{9}{\textbf{return} \(|\Sample|/p\).}
 \end{algorithmbox}
 
-\begin{theorem}[Theorem 2 of \citet{chakraborty2023distinct}]
+\begin{theorem}[Theorem 2.1 of \citet{chakraborty2023distinct}]
 \label{thm:main}
 For every data stream \(\Stream\) and all \(0<\varepsilon,\delta<1\),
 \cref{alg:estimator} outputs an \((\varepsilon,\delta)\)-approximation of
@@ -146,22 +149,30 @@ project. Its contributions at this checkpoint are as follows.
     (an exact hash-set counter, HyperLogLog, and K-Minimum Values); all three
     are implemented and pass their unit tests.
   \item \textbf{Experimental design.} We specify five experiments that test
-    the accuracy, space, and time claims of \cref{thm:main}, measure how
+    the accuracy and space claims of \cref{thm:main}, probe this report's
+    added expected-time result, measure how
     conservative the threshold \(\thresh\) is, test robustness to stream
     order, compare the estimator with the baselines, and repeat the study on
     real streams.
+  \item \textbf{Completed experiments.} 286{,}000 synthetic-stream runs cover
+    accuracy (E1), threshold conservatism (E2), stream order (E4), and a
+    capacity-matched comparison with HyperLogLog and KMV (E3a). The
+    unmodified estimator had no guarantee failure; the threshold could be
+    reduced 32-fold before the failure rate exceeded \(\delta\); and
+    HyperLogLog reached every tested target with 5 to 21 times less logical
+    state than the paper estimator.
 \end{itemize}
-% UPDATE: revise the next sentence once Sections 3.1 and 6 are complete.
-Work that has not yet been verified, namely the documentation of the target
-implementation and the experimental results, is explicitly marked as a
-placeholder, and the planned large-scale experiments and extensions are
-deferred to the final-version plan in \cref{sec:final-plan}.
+The current evidence and its limitations are reported explicitly. The
+equal-target comparison (E3b), the baseline order study, real-stream
+experiments, and replacement of the reference estimator by the team-owned
+implementation remain future work and are separated from completed results.
 
 The remainder of the report is organized as follows. \Cref{sec:theory}
-proves the space, time, and correctness bounds. \Cref{sec:implementation}
-describes the Python implementation of the target estimator and the
-comparison baselines. \Cref{sec:methodology} specifies the experimental
-design, and \cref{sec:results} reports and discusses the results.
+proves the space, time, and correctness bounds. \Cref{sec:baselines}
+describes the comparison baselines. \Cref{sec:estimators-workloads}
+documents the Python implementation and experimental workloads,
+\cref{sec:methodology} specifies the experimental design, and
+\cref{sec:results} reports and discusses the results.
 \Cref{sec:conclusion} summarizes the midterm checkpoint and records the plan
 for the final version. The appendices give supplementary probability
 calculations used in the proof

@@ -1,17 +1,196 @@
-\section{Implementation and baseline estimators}
-\label{sec:implementation}
+\section{Comparison baselines}
+\label{sec:baselines}
 
-\subsection{Target-algorithm implementation and verification}
+We compare the estimator of \citet{chakraborty2023distinct} with three
+baselines: an exact hash-set counter, HyperLogLog (HLL)
+\citep{flajolet2007hyperloglog}, and K-Minimum Values (KMV)
+\citep{baryossef2002counting}. As in \cref{sec:problem}, let
+\(\Stream=\langle a_1,\ldots,a_m\rangle\) be a fixed stream over \([n]\) and
+\(\Fzero=|\{a_1,\ldots,a_m\}|\). All methods process the stream in one pass.
+We assume constant-time fixed-width hashing and expected amortised
+constant-time hash-table operations.
 
-\ReportPlaceholder{WP2 --- proof review and algorithm implementation}{%
-Document the Python and dependency versions; map each line of the paper
-algorithm to the implementation; describe the sample representation,
-random choices, threshold updates, repeated-element handling, failure output,
-and instrumentation. Explain input validation and reproducibility. Summarize
-unit tests for deterministic edge cases, seeded randomized behavior, repeated
-items, threshold crossings, and invalid inputs.
-}{%
-A reviewed commit or release tag, source links, dependency lock information,
-unit-test commands, complete test output, and reviewer sign-off. Do not import
-results from an unverified working directory.
-}
+\subsection{Exact reference counter}
+\label{sec:baseline-exact}
+
+\paragraph{Algorithm.} Initialise a hash set \(S_0=\varnothing\). For each
+incoming item set \(S_i=S_{i-1}\cup\{a_i\}\), and return
+\(\widehat{\Fzero}=|S_m|\).
+
+\paragraph{Time and space.} Each insertion takes expected amortised \(O(1)\)
+time, so the whole stream takes expected \(O(m)\) time; the final size query
+is \(O(1)\) when the set maintains its cardinality. The set stores exactly
+\(\Fzero\) keys at termination, i.e.\ \(O(\Fzero)\) words or
+\(O(\Fzero\log_2 n)\) bits of key payload, plus implementation-dependent
+table overhead. Since \(\Fzero\le\min(m,n)\), the worst case is
+\(\min(m,n)\) keys.
+
+\paragraph{Correctness.} By induction, \(S_i=\{a_1,\ldots,a_i\}\) after every
+prefix: the invariant holds initially and the union with \(\{a_i\}\) preserves
+it. Hence \(\widehat{\Fzero}=\Fzero\) deterministically. Hash collisions do not
+affect correctness because the set resolves them by key equality.
+
+\paragraph{Experimental role.} The exact counter provides the ground truth for
+the relative error \(|\widehat{\Fzero}-\Fzero|/\Fzero\) on every nonempty
+stream. The current harness computes this oracle with
+\texttt{len(set(items))} outside the timed benchmark; it does not yet contain
+a second, independent counting oracle.
+
+\subsection{Approximate baseline A: HyperLogLog}
+\label{sec:baseline-hll}
+
+\paragraph{Algorithm.} HyperLogLog \citep{flajolet2007hyperloglog} uses
+\(r=2^b\) registers \(M[1..r]\) initialised to zero. Each item is mapped to an
+\(L\)-bit hash. The first \(b\) bits select a register \(j\); the remaining
+bits \(w\) determine the rank \(\rho(w)\), the position of the first one-bit
+(or \(L-b+1\) for an all-zero suffix). The update is
+\(M[j]\gets\max(M[j],\rho(w))\). The raw estimate is
+\begin{equation}
+  E=\alpha_r\,r^2\Biggl(\sum_{j=1}^{r}2^{-M[j]}\Biggr)^{-1},
+  \qquad
+  \alpha_r=\frac{0.7213}{1+1.079/r}\quad(r\ge128),
+  \label{eq:hll-raw}
+\end{equation}
+with the original constants \(0.673\), \(0.697\), \(0.709\) for
+\(r=16,32,64\). If \(E\le2.5r\) and \(V>0\) registers are empty, the
+small-range correction \(r\ln(r/V)\) is returned instead. Our variant uses
+64-bit hashes and omits the original 32-bit large-range correction; it is
+intended for cardinalities far below hash-space saturation.
+
+\paragraph{Time and space.} Hashing, index extraction, rank computation and the
+register update each take \(O(1)\) time in the fixed-width model.
+Initialisation and the final estimate each take \(O(r)\) time, for a total of
+\(O(m+r)\). Each register holds an integer in \([0,L-b+1]\), requiring
+\(\lceil\log_2(L-b+2)\rceil\) bits, so the packed payload is
+\(O(r\log_2 L)\) bits, or \(O(r)\) for fixed \(L\); with \(L=64\) and \(b=9\),
+six bits per register suffice.
+
+\paragraph{Correctness and accuracy.} Under ideal uniform hashing,
+\(\Pr[\rho(w)\ge t]=2^{-(t-1)}\) for \(1\le t\le L-b+1\), so the maximum rank
+carries information about the number of distinct hashes assigned to a
+register. Duplicates map to the same index and rank and the maximum is
+idempotent, so the final state is invariant to repetitions and stream order.
+\citet{flajolet2007hyperloglog} show that the asymptotic relative standard
+error (RSE) of the raw estimator is
+\begin{equation}
+  \mathrm{RSE}_{\mathrm{HLL}}\approx\frac{1.04}{\sqrt{r}}.
+  \label{eq:hll-rse}
+\end{equation}
+This is an asymptotic statistical characterisation, not an explicit
+\((\varepsilon,\delta)\) guarantee comparable to \cref{thm:main}. For a
+nominal RSE of at most \(\varepsilon\) we choose
+\(b=\max\bigl(4,\lceil\log_2(1.04^2/\varepsilon^2)\rceil\bigr)\).
+
+\subsection{Approximate baseline B: K-Minimum Values}
+\label{sec:baseline-kmv}
+
+\paragraph{Algorithm.} Following the order-statistics approach of
+\citet{baryossef2002counting}, assign each distinct key a stable hash
+\(h(a)\in(0,1)\). Maintain a max-heap \(H\) of at most \(k\ge3\) distinct hash
+values together with a membership set. A retained duplicate is ignored; if the
+heap is not full the new hash is inserted; otherwise the maximum is replaced
+only when the new hash is smaller. By induction on this rule, \(H\) contains
+the \(\min(k,F_i)\) smallest distinct hashes of the processed prefix, where
+\(F_i\) is its distinct count (assuming no collisions). With
+\(U_{(k)}=\max H\) when the heap is full, the estimate is
+\begin{equation}
+  \widehat{\Fzero}=
+  \begin{cases}
+    |H|, & |H|<k,\\
+    (k-1)/U_{(k)}, & |H|=k.
+  \end{cases}
+  \label{eq:kmv-estimate}
+\end{equation}
+The estimator is exact for \(\Fzero<k\) in the collision-free model; at
+\(\Fzero=k\) it already uses the probabilistic formula.
+
+\paragraph{Time and space.} Hashing, membership checks and reading the maximum
+take expected \(O(1)\) time, and a heap insertion or replacement costs
+\(O(\log k)\), giving an expected upper bound of \(O(m\log k)\). A sharper bound
+holds because, under ideal independent uniform hashing, the \(i\)-th distinct
+hash (\(i>k\)) enters the heap with probability \(k/i\), and repeated keys
+cannot cause extra replacements since the threshold never increases. For
+\(\Fzero\ge k\) the expected number of replacements is
+\begin{equation}
+  \mathbb{E}[R]=\sum_{i=k+1}^{\Fzero}\frac{k}{i}\le k\ln(\Fzero/k),
+  \label{eq:kmv-replacements}
+\end{equation}
+so the expected total time is
+\(O\bigl(m+k\log k\,[1+\ln(\Fzero/k)]\bigr)\), and \(O(m+\Fzero\log k)\) for
+\(\Fzero<k\). The heap and membership set each hold at most \(k\) hashes, i.e.\
+\(O(k)\) words or \(O(kL)\) bits for \(L\)-bit hashes.
+
+\paragraph{Correctness and accuracy.} Under independent continuous uniform
+hashing and \(\Fzero\ge k\ge3\), the \(k\)-th order statistic satisfies
+\(U_{(k)}\sim\mathrm{Beta}(k,\Fzero-k+1)\). Its inverse moments are
+\begin{equation}
+  \mathbb{E}\bigl[U_{(k)}^{-1}\bigr]=\frac{\Fzero}{k-1},
+  \qquad
+  \mathbb{E}\bigl[U_{(k)}^{-2}\bigr]=\frac{\Fzero(\Fzero-1)}{(k-1)(k-2)},
+  \label{eq:kmv-moments}
+\end{equation}
+hence
+\begin{equation}
+  \mathbb{E}[\widehat{\Fzero}]=\Fzero,
+  \qquad
+  \frac{\operatorname{Var}(\widehat{\Fzero})}{\Fzero^2}
+  =\frac{\Fzero-k+1}{\Fzero(k-2)}
+  \le\frac{1}{k-2}.
+  \label{eq:kmv-variance}
+\end{equation}
+The estimator is unbiased in the ideal model with RSE at most
+\(1/\sqrt{k-2}\), and Chebyshev's inequality gives
+\(\Pr\bigl[|\widehat{\Fzero}-\Fzero|\ge\varepsilon\Fzero\bigr]
+\le1/(\varepsilon^2(k-2))\). Thus
+\(k\ge\lceil2+1/(\varepsilon^2\delta)\rceil\) is a conservative sufficient
+condition for an \((\varepsilon,\delta)\)-approximation in the ideal model,
+while a nominal RSE comparison uses \(k=\lceil2+1/\varepsilon^2\rceil\).
+Finite-width hashes and collisions lie outside the continuous-model proof.
+KMV complements HLL as a bounded sample of hash values, making it the
+sampling-based comparator closest in spirit to \cref{alg:estimator}.
+
+\subsection{Comparison and configuration}
+\label{sec:baseline-comparison}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Baselines compared with the paper estimator. State capacities count
+logical items, not bytes, and are not directly comparable.}
+\label{tab:baselines}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Method & Update time & State capacity & Accuracy \\
+\midrule
+Exact & expected \(O(1)\) & \(\Fzero\) keys & exact \\
+HLL & \(O(1)\) & \(r\) registers & RSE \(\approx1.04/\sqrt{r}\) \\
+KMV & \(O(\log k)\)\textsuperscript{*} & \(k\) hashes & RSE \(\le1/\sqrt{k-2}\) \\
+\Cref{alg:estimator} & expected amortised \(O(1)\) & \(\thresh\) keys &
+  \((\varepsilon,\delta)\) guarantee \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\footnotesize\textsuperscript{*}Under the expected constant-time hash-table
+assumption.
+\end{table}
+
+The paper estimator uses the threshold \(\thresh\) of \cref{eq:threshold}.
+For illustration, at \(m=10^6\) and \(\varepsilon=\delta=0.05\), the nominal
+RSE settings are \(b=9\) (\(r=512\)) for HLL and \(k=402\) for KMV; the
+conservative Chebyshev setting for KMV is \(k=8002\). These are proposed
+settings, not executed configurations. All methods are run on identical
+streams, recording memory, update time, relative error and empirical failure
+rate; nominal-RSE matching and high-probability matching are reported
+separately.
+
+\paragraph{Implementation status.} The baseline implementations (standard
+library only, BLAKE2b-based 64-bit hashing) reside with the other estimators:
+\path{distinct-element-counting-code/estimators/hyperloglog.py},
+\path{distinct-element-counting-code/estimators/kmv.py}, and
+\path{distinct-element-counting-code/estimators/exact.py}. Their unit tests
+are in \path{distinct-element-counting-code/tests/test_sketches.py}; they cover
+empty streams, duplicates and order invariance, known small cardinalities, the
+KMV heap invariant, and the HLL register update. HLL and KMV are registered
+directly in the experiment harness under its common estimator interface and
+memory model (\cref{sec:estimators-workloads}). Their E3a runs are complete,
+but no experimental result in \cref{sec:results} uses them yet.

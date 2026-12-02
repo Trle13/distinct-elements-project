@@ -2,8 +2,9 @@
 \addcontentsline{toc}{section}{Abstract}
 
 The distinct-elements problem asks for the number \(\Fzero\) of different
-items in a data stream of length \(m\), estimated in one pass with far less
-memory than storing the items: the output must lie within a factor
+items in a data stream of length \(m\), estimated in one pass with memory
+sublinear in the worst-case distinct count in the intended regime: the output
+must lie within a factor
 \(1\pm\varepsilon\) of \(\Fzero\) with probability at least \(1-\delta\).
 \citet{chakraborty2023distinct} give a sampling algorithm for this problem
 whose analysis needs only basic probability and a Chernoff bound, rather than
@@ -22,8 +23,14 @@ per stream item. We also design five experiments that test accuracy, space,
 and update time, measure how conservative \(\thresh\) is, check robustness to
 stream order, and compare the estimator with an exact counter, HyperLogLog,
 and K-Minimum Values. The three baselines are implemented and unit-tested,
-and three of the experiments (106{,}000 runs on synthetic streams) have been
-executed; the verified results will be reported in \cref{sec:results}.
-% UPDATE: replace the sentence above with the principal empirical finding
-% once Section "Results and discussion" contains verified results.
-\DraftField{principal empirical finding, once \cref{sec:results} is verified}
+and the completed experiments provide 286{,}000 synthetic-stream runs. In
+those runs the unmodified estimator had no guarantee failures, while a
+threshold-reduction study first exceeded the target failure rate on at least
+one stream at a factor of \(1/64\). In a capacity-matched comparison,
+HyperLogLog reached every tested \((\varepsilon,\delta)\) target with 5 to 21
+times less logical state than the paper estimator; KMV matched the paper
+estimator's error at equal capacity but, as implemented, needed up to twice
+its state. These finite experiments are consistent with, but cannot
+establish, the universal theorem.
+The project repository is available at
+\url{https://github.com/minhton-mcs/distinct-elements-project}.

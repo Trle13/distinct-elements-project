@@ -1,8 +1,8 @@
 # Baseline estimator contract
 
-The experiment harness has one estimator seam: every estimator is an adapter
-that implements `estimators.base.Estimator` and is registered under a stable
-name. The harness must not contain estimator-specific branches.
+The experiment harness has one estimator seam: every estimator implements
+`estimators.base.Estimator` and is registered under a stable name. The harness
+must not contain estimator-specific branches.
 
 ## Required interface
 

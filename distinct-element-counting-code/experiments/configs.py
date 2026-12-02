@@ -4,7 +4,8 @@ Harness names differ from the report: harness E5 (stream order) is report E4, an
 E5b (e5_baselines) is its HyperLogLog/KMV part. E3a/E3b are report E3; real logs are not yet added.
 Run them with the run_all keys, e.g. ``python -m experiments.run_all E3a E3b E5b``.
 """
-from estimators.sketches import hll_b_for_rse, kmv_k_chebyshev, kmv_k_for_rse
+from estimators.hyperloglog import hll_b_for_rse
+from estimators.kmv import kmv_k_chebyshev, kmv_k_for_rse
 
 M = 10 ** 5
 SEEDS = 2000

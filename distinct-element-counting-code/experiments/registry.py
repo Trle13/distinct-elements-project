@@ -1,11 +1,12 @@
-"""Which estimator class belongs to which name. WP2/WP4 add their classes here."""
+"""Which estimator class belongs to each stable experiment name."""
 from estimators.cvm_reference import CVM
 from estimators.exact import ExactSet
-from estimators.sketches import KMV, HyperLogLog
+from estimators.hyperloglog import HyperLogLog
+from estimators.kmv import KMV
 
 ESTIMATORS = {
-    "cvm": CVM,          # replace with WP2's official class when it is ready
-    "exact": ExactSet,   # replace with WP4's version when it is ready
-    "hll": HyperLogLog,  # WP4, via estimators/sketches.py
-    "kmv": KMV,          # WP4, via estimators/sketches.py
+    "cvm": CVM,  # replace with the official implementation when it is ready
+    "exact": ExactSet,
+    "hll": HyperLogLog,
+    "kmv": KMV,
 }

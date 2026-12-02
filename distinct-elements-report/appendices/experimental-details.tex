@@ -1,9 +1,9 @@
 \clearpage
-\section*{Appendix B. Experimental details}
-\addcontentsline{toc}{section}{Appendix B. Experimental details}
+\section{Experimental details}
 \label{app:experimental-details}
-\setcounter{table}{0}
-\renewcommand{\thetable}{B.\arabic{table}}
+
+\subsection{Proof-to-experiment mapping}
+\label{app:proof-experiment-mapping}
 
 \begin{table}[htbp]
 \centering\small
@@ -25,26 +25,29 @@ E1 space & the sample never holds more than
   the bound holds in every run; the space does not grow with \(\Fzero\); it
   scales as \(\varepsilon^{-2}\), \(\log(1/\delta)\) and \(\log m\) \\
 E1 time & the expected amortised update time is \(O(1)\) (\cref{sec:time}) &
-  the time per item and the halving work per item do not grow with
-  \(\thresh_c\) or \(m\) \\
-E2 & \(\thresh\) is set so that three worst-case bounds hold at once, each a
-  Chernoff bound (\cref{lem:chernoff}) combined with a union bound over up to
-  \(m\) positions or \(m+1\) levels, the source of \(\log_2(8m/\delta)\) &
+  mean time and halving work per item, with uncertainty, as \(\thresh_c\) and
+  \(m\) vary; this probes but cannot prove the expectation bound \\
+E2 & \(\thresh\) controls an explicit all-survive probability for \(\Fail\)
+  and two Chernoff-based bounds for the remaining events, followed by union
+  bounds over positions or levels &
   the smallest fraction \(c\) of \(\thresh\) that still meets \(\delta\),
   i.e.\ the slack these steps introduce \\
 E3 & the estimator uses \(O(\varepsilon^{-2}\log(m/\delta))\) space &
-  accuracy at equal memory and memory at equal target error, against the
-  exact counter and the WP4 baselines; time per item \\
+  accuracy against corrected logical state and memory at equal target error,
+  against the exact counter and the comparison baselines; time per item \\
 E4 & \Cref{thm:main} holds for every stream fixed in advance, in any order and
   with repetitions (\cref{sec:problem}) &
-  reordering the same items, including unfavourable orders, leaves the error
-  distribution unchanged; for hash-based baselines the estimates are
-  identical \\
+  whether reordering the same multiset changes the empirical CVM error
+  distribution; for hash-based baselines the estimates are identical \\
 E5 & as E1 and E3 & the conclusions hold on two real log streams (final
   report) \\
 \bottomrule
 \end{tabularx}
 \end{table}
+
+\FloatBarrier
+\subsection{Streams and parameter grids}
+\label{app:streams-parameters}
 
 \begin{table}[htbp]
 \centering\small
@@ -63,8 +66,8 @@ S2 all-distinct & A random permutation of \(1,\dots,m\), so \(\Fzero = m\). \\
 S3 Zipf & Draws from \(\{1,\dots,10^6\}\) with \(\Pr[k] \propto k^{-1.1}\);
   the probabilities are built explicitly because NumPy's Zipf sampler has no
   upper bound. Value 1 occurs 12,580 times; 18,943 values occur once. \\
-S4 heavy repeats & 300 values repeated to length \(m\), so
-  \(\Fzero = 300 < \thresh\). Used only in unit tests. \\
+S4 heavy repeats & Independent draws from 300 possible values; stream seed 0
+  realizes all 300, so \(\Fzero = 300 < \thresh\). Used only in unit tests. \\
 S5 reordered & The items of S3 in four orders: \emph{random} (shuffled),
   \emph{sorted} (ascending), \emph{bursts} (all copies of a value adjacent,
   values in random order), \emph{new items last} (most frequent values first,
@@ -111,7 +114,8 @@ S5 reordered & The items of S3 in four orders: \emph{random} (shuffled),
 
 \begin{table}[htbp]
 \centering\small
-\caption{Experiment configurations; each runs with 2,000 algorithm seeds.}
+\caption{Completed configurations first, followed by planned full grids. Each
+configuration uses 2,000 algorithm seeds except the planned \(m\)-sweep.}
 \label{tab:configs}
 \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}Xrr@{}}
 \toprule
@@ -119,8 +123,6 @@ Exp. & Parameters & Configs & Runs \\
 \midrule
 E1 & S1--S3; \(\varepsilon \in \{0.2, 0.3, 0.5\}\);
   \(\delta \in \{0.01, 0.1\}\); \(c = 1\) & 18 & 36,000 \\
-E1 (\(m\)-sweep) & S2; \(m \in \{10^4, 10^5, 10^6\}\); \(\varepsilon = 0.2\);
-  \(\delta = 0.1\); 200 seeds & 3 & 600 \\
 E2 & S1--S3; \(\varepsilon = 0.2\); \(\delta = 0.1\);
   \(c \in \{2^0, \dots, 2^{-8}\}\) & 27 & 54,000 \\
 E4 & S5 in 4 orders; \(\varepsilon = 0.2\); \(\delta = 0.1\);
@@ -129,28 +131,32 @@ E4 & S5 in 4 orders; \(\varepsilon = 0.2\); \(\delta = 0.1\);
 E3a & S1--S3; paper estimator, HyperLogLog, KMV;
   \(B \in \{2^6, \dots, 2^{15}\}\) bytes & 90 & 180,000 \\
 \midrule
-Total (run) & & 143 & 286,000 \\
+Total (completed) & & 143 & 286,000 \\
 \midrule
+E1 (\(m\)-sweep; planned) & S2; \(m \in \{10^4, 10^5, 10^6\}\);
+  \(\varepsilon = 0.2\); \(\delta = 0.1\); 200 seeds & 3 & 600 \\
 E3b & S1--S3; HyperLogLog and KMV at nominal RSE, KMV at the Chebyshev
   setting; \(\varepsilon\) and \(\delta\) of E1 (each distinct RSE
   setting once) & 33 & 66,000 \\
 E4 (baselines) & S5 in 4 orders; HyperLogLog and KMV at \(B = 1\)~KiB & 8 &
   16,000 \\
 \midrule
-Total (to run) & & 41 & 82,000 \\
+Total (planned) & & 44 & 82,600 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \begin{table}[htbp]
 \centering\small
-\caption{E3 settings. Top: E3a budgets, with the predicted relative standard
-errors of \cref{sec:baselines} (HyperLogLog uses \(3B/4\) bytes). Bottom: E3b
-settings with their logical memory in bytes in parentheses; the paper
-estimator uses \(\thresh\) of \cref{tab:tau}. The RSE settings depend only
-on \(\varepsilon\) and run once for both values of \(\delta\); HyperLogLog
-has \(r = 16\) for both \(\varepsilon = 0.3\) and \(0.5\), so that setting
-runs once and is compared with both targets.}
+\caption{E3 settings. Top: E3a nominal retained-payload budgets, with the
+large-register HLL approximation and the KMV RSE bound. HyperLogLog uses
+\(3B/4\) packed bytes; the delivered KMV representation uses at least \(2B\)
+logical bytes because each hash occurs in a heap and a set. Bottom: E3b
+settings with current logical memory in bytes in parentheses; the paper
+estimator uses \(\thresh\) of \cref{tab:tau}. The RSE settings depend only on
+\(\varepsilon\) and run once for both values of \(\delta\); HyperLogLog has
+\(r = 16\) for both \(\varepsilon = 0.3\) and \(0.5\), so that setting runs
+once and is compared with both targets.}
 \label{tab:e3-params}
 \begin{tabular}{@{}rrrrr@{}}
 \toprule
@@ -176,15 +182,19 @@ runs once and is compared with both targets.}
 \(\varepsilon\) & \(\delta\) & HLL \(r\) & KMV \(k\) & KMV \(k\) & Paper \\
  & & (RSE) & (RSE) & (Cheb.) & \(8\thresh\) \\
 \midrule
-0.2 & 0.01 & 32 (24) & 27 (216) & 2,502 (20,016) & 63,016 \\
-0.2 & 0.1  & 32 (24) & 27 (216) & 252 (2,016)    & 55,040 \\
-0.3 & 0.01 & 16 (12) & 14 (112) & 1,114 (8,912)  & 28,008 \\
-0.3 & 0.1  & 16 (12) & 14 (112) & 114 (912)      & 24,464 \\
-0.5 & 0.01 & 16 (12) & 6 (48)   & 402 (3,216)    & 10,088 \\
-0.5 & 0.1  & 16 (12) & 6 (48)   & 42 (336)       & 8,808 \\
+0.2 & 0.01 & 32 (24) & 27 (432) & 2,502 (40,032) & 63,016 \\
+0.2 & 0.1  & 32 (24) & 27 (432) & 252 (4,032)    & 55,040 \\
+0.3 & 0.01 & 16 (12) & 14 (224) & 1,114 (17,824) & 28,008 \\
+0.3 & 0.1  & 16 (12) & 14 (224) & 114 (1,824)    & 24,464 \\
+0.5 & 0.01 & 16 (12) & 6 (96)   & 402 (6,432)    & 10,088 \\
+0.5 & 0.1  & 16 (12) & 6 (96)   & 42 (672)       & 8,808 \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\FloatBarrier
+\subsection{Metrics and validation}
+\label{app:metrics-validation}
 
 \begin{table}[htbp]
 \centering\small
@@ -211,8 +221,8 @@ Stored elements, halvings & largest sample size reached (at most
   \(\thresh_c\)) and number of times \(p\) was halved \\
 Memory & logical memory under the common model
   (\cref{sec:estimators-workloads}) \\
-Halving work & \(h\thresh_c/m\), an upper bound on the coin flips per item
-  spent in halvings \\
+Halving work & \(h\thresh_c/m\), the instrumented number of thinning coin
+  flips per item when every thinning starts with \(\thresh_c\) entries \\
 Update time & wall-clock time for the whole stream
   (\texttt{time.perf\_counter\_ns}) divided by \(m\); stream generation and
   the exact count are not timed \\
@@ -240,26 +250,33 @@ Event & Identified by & Bound (\(c = 1\)) \\
 
 \begin{table}[htbp]
 \centering\small
-\caption{Consistency checks between each run and the analysis of
-\cref{sec:theory}; a violation indicates an implementation error.}
+\caption{Deterministic consistency checks and distributional diagnostics. Only
+the rows labelled invariants identify implementation errors when violated.}
 \label{tab:checks}
 \begin{tabularx}{\linewidth}{@{}p{2.8cm}>{\raggedright\arraybackslash}X@{}}
 \toprule
 Check & Expected behaviour \\
 \midrule
-Space & the largest sample size never exceeds \(\thresh_c\)
+Space invariant & the largest sample size never exceeds \(\thresh_c\)
   (\cref{sec:space}) \\
-Exactness & when \(\Fzero < \thresh\), no halving occurs and the output equals
+Exactness invariant & when \(\Fzero < \thresh\), no halving occurs and the output equals
   \(\Fzero\) (tested on S4) \\
-Halvings & \(h\) is close to \(\lceil \log_2(\Fzero/\thresh) \rceil\) and at
-  most \(\ell\); e.g.\ S2 with \(\thresh = 6{,}880\) gives 4 and \(\ell = 5\) \\
-Unbiasedness & the mean signed error is zero within its standard error
-  (\cref{app:fixed-p-unbiased}) \\
-Update time & the median time per item does not grow with \(\thresh_c\) or
-  with the number of halvings (\cref{sec:time}) \\
+Seed invariant & the same configuration and seed reproduce the same numerical
+  output, failure flag, and instrumentation \\
+Halving diagnostic & compare the distribution of \(h\) with
+  \(\lceil\log_2(\Fzero/\thresh)\rceil\); \(h>\ell\) is a bounded event, not an
+  implementation error \\
+Signed-error diagnostic & report the mean and its uncertainty to detect
+  empirical bias; no zero-bias theorem is claimed for adaptive CVM \\
+Time diagnostic & report mean time and thinning work with uncertainty; the
+  theorem concerns expected amortised work, not a flat per-run median \\
 \bottomrule
 \end{tabularx}
 \end{table}
+
+\FloatBarrier
+\subsection{Implementation and reproducibility}
+\label{app:implementation-reproducibility}
 
 \begin{table}[htbp]
 \centering\small

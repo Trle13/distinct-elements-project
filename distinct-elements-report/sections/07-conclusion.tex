@@ -3,11 +3,34 @@
 
 \subsection{Midterm conclusion}
 
-\ReportPlaceholder{Team --- report synthesis}{%
-Summarize what the midterm checkpoint successfully replicated, connect the
-verified empirical evidence to the theoretical guarantee, identify current
-limitations, and avoid introducing new results.
-}{%
-The final approved results and discussion, plus confirmation from all work
-package owners that the summary accurately represents their contributions.
-}
+We reconstructed the corrected CVM estimator and its space and approximation
+analysis, and added an expected-amortised-time argument under the stated
+constant-time set-operation model. The current reference implementation
+and the exact, HyperLogLog, and KMV baselines pass their repository tests.
+
+Across 36,000 E1 runs, the unmodified estimator produced no explicit failure,
+target-error violation, or sample-bound violation; its largest observed
+relative error was 0.276 times the configured \(\varepsilon\). This is
+consistent with the theorem on the tested streams but is not evidence that
+the adaptive estimator is unbiased and does not prove a universal guarantee.
+The E2 data show substantial threshold slack on this grid, while E4 confirms
+that different orders may have different empirical CVM outcomes even though
+the theorem applies to every fixed order separately.
+
+The capacity-matched comparison (E3a) is complete: 180,000 runs at ten
+budgets from 64 bytes to 32~KiB. HyperLogLog reached every tested
+\((\varepsilon,\delta)\) target on all three streams with 5 to 21 times less
+logical state than the paper estimator, consistent with its 6-bit registers
+against 64-bit sampled identifiers. At equal capacity, KMV and the paper
+estimator had similar errors; charged the duplicated state of its current
+implementation, KMV needed as much state as the paper estimator for four
+targets and twice as much for two. The paper estimator returned \(\bot\)
+only at the smallest budget (\(\thresh = 8\)), in about 5\% of runs. Its
+advantage is therefore not memory but a proved \((\varepsilon,\delta)\)
+guarantee with an elementary analysis; whether the baselines' usual
+standard-error settings deliver the same failure rate is the question of
+E3b, which has not yet run.
+
+Legacy timing rows lack complete machine and release metadata, so we report no
+timing conclusion. These boundaries keep the conclusions aligned with the
+evidence currently preserved in the repository.

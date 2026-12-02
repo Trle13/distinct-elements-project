@@ -1,10 +1,11 @@
-"""The WP4 baselines run through the harness unchanged, and the E3 configurations are valid."""
+"""The baseline estimators run through the common harness and E3 configs are valid."""
 import json
 
 import pytest
 
 from estimators.cvm_reference import CVM
-from estimators.sketches import KMV, HyperLogLog
+from estimators.hyperloglog import HyperLogLog
+from estimators.kmv import KMV
 from experiments import configs
 from experiments.registry import ESTIMATORS
 from experiments.run import config_id, run_one
@@ -91,7 +92,8 @@ def test_e3b_has_no_duplicate_runs():
 
 
 def test_sketch_sizes_use_exact_arithmetic():
-    from estimators.sketches import hll_b_for_rse, kmv_k_chebyshev, kmv_k_for_rse
+    from estimators.hyperloglog import hll_b_for_rse
+    from estimators.kmv import kmv_k_chebyshev, kmv_k_for_rse
     assert kmv_k_chebyshev(0.5, 0.1) == 42          # 2 + 1/(0.025) exactly, not 43
     assert kmv_k_chebyshev(0.1, 0.05) == 2002
     assert kmv_k_for_rse(0.1) == 102

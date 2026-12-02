@@ -1,11 +1,21 @@
-"""The shared estimator interface agreed between WP2, WP3 and WP4.
+"""The shared estimator interface for all experiment implementations.
 
 Every estimator (CVM, exact set, HyperLogLog, KMV) implements these five
-methods, so the WP3 harness can run any of them without special cases.
+methods, so the experiment harness can run any of them without special cases.
 """
 from abc import ABC, abstractmethod
+from fractions import Fraction
 
 ITEM_BYTES = 8  # memory model: one stored stream item = one 64-bit identifier
+
+
+def exact_decimal(x: float) -> Fraction:
+    """The decimal value as written (0.3 -> 3/10), so float rounding cannot shift a ceiling."""
+    return Fraction(repr(x))
+
+
+def ceil_fraction(x: Fraction) -> int:
+    return -(-x.numerator // x.denominator)
 
 
 class Estimator(ABC):

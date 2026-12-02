@@ -1,14 +1,19 @@
 \subsection{Plan for the final version}
 \label{sec:final-plan}
 
-\ReportPlaceholder{Team --- final-project planning}{%
-Specify the larger-scale and real-stream experiments planned for the final
-branch, including target scales and datasets. Explain how the team will deepen
-the accuracy/space trade-off and bound-tightness analysis. Select either a
-sliding-window estimator or multi-stream merging extension and define its
-success criteria. Assign owners, milestones, expected artifacts, risks, and
-mitigations.
-}{%
-An agreed final-work plan, dataset feasibility checks, extension design notes,
-resource estimates, named owners, and milestone dates.
-}
+Before the final version, the team will replace the reference estimator with a
+reviewed implementation and rerun the completed grids under a tagged release.
+The run manifest will record the machine, operating system,
+Python and dependency versions, command, start and finish times, and checksums
+of raw artifacts. The E1 \(m\)-sweep and complete E3a, E3b, and baseline-order
+grids will then be run after correcting KMV memory accounting. E3 results will
+separate packed algorithmic state, current logical implementation state, and
+measured Python memory.
+
+The final evaluation will use multiple stream seeds and document any selected
+public logs before running E5. It will report uncertainty for expected-time
+measurements, retain signed error only as an empirical bias diagnostic, and
+distinguish theorem-configured CVM runs from fixed-capacity settings. An
+additional estimator or streaming extension will be included only after its
+scope, success criterion, and reproducible dataset have been fixed; otherwise
+it will be declared out of scope rather than presented as incomplete work.

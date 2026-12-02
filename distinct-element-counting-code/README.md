@@ -35,9 +35,9 @@ environments, and caches are ignored by Git.
 | E5 | 8 | Four orderings of the same multiset at two threshold scales |
 
 The synthetic stream module also provides a heavy-repeat workload used by the
-tests. `streams.real` is the loader seam for E4. The estimator registry and
-logical-memory contract are ready for E3 comparisons once baseline estimators
-are added.
+tests. `streams.real` is the loader seam for E4. The estimator registry includes
+exact, HyperLogLog (HLL), and K-Minimum Values (KMV) baselines; their common
+logical-memory contract is documented in [BASELINE_CONTRACT.md](BASELINE_CONTRACT.md).
 
 Each configuration fixes `stream_seed` and varies estimator seeds `0` through
 `n_seeds - 1`. Re-running a command skips `(config_id, seed)` pairs already in
@@ -77,6 +77,18 @@ For every available raw CSV, this writes a descriptive Markdown summary under
 and configured targets; interpretation belongs in the later centralized
 report.
 
+## Baseline smoke benchmark
+
+Run the local benchmark against the same estimator classes used by the harness:
+
+```bash
+python -m experiments.benchmark_baselines --m 100000 --distinct 10000 --b 10 --k 1024 --trials 10 > results/baseline_benchmark.csv
+```
+
+The CSV reports update and query timings plus Python traced peak allocation.
+It excludes stream generation from the allocation measurement and is a local
+smoke benchmark, not an official experiment artifact.
+
 ## Live replay
 
 ```bash
@@ -90,10 +102,10 @@ benchmark.
 ## Layout
 
 ```text
-estimators/   shared estimator interface, CVM reference, exact oracle
-experiments/  registry, configurations, resumable harness, analysis
+estimators/   shared interface; CVM, exact, HLL, and KMV estimators
+experiments/  registry, configurations, resumable harness, analysis, benchmarks
 streams/      synthetic streams, real-log loader, replay demo
-tests/        estimator, stream, contract, and harness tests
+tests/        estimator, sketch, stream, contract, and harness tests
 ```
 
 The previous local implementation is preserved at

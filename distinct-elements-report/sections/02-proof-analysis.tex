@@ -42,76 +42,55 @@ thinning step occurs per stream position, a direct worst-case bound is
 \[
   O(m)+O(m\thresh)=O(m\thresh).
 \]
-This deterministic bound is valid but pessimistic: it charges a full scan at
-every iteration and ignores the expected shrinkage caused by thinning.
+Under the assumed constant-time set-operation model, this per-execution bound
+is valid but pessimistic: it charges a full scan at every iteration and
+ignores the expected shrinkage caused by thinning.
 
 \subsubsection{Expected amortized bound}
 
-For the variable-cost set mutations, use the nonnegative potential
+Let \(\Phi(\Sample)=3|\Sample|\) be the stored potential. Since
+\(|\Sample|\ge0\) for every sample-set state, \(\Phi_t\ge0\) at all times;
+moreover, the initially empty sample set gives \(\Phi_0=0\). Thus the
+validity conditions for the potential method hold. If operation \(t\) has
+actual cost \(c_t\), define its amortized cost by
 \[
-  \Phi(\Sample)=3|\Sample|,
+  \widehat c_t=c_t+\Phi_t-\Phi_{t-1}.
 \]
-where \(\Sample\) is the set of currently sampled items.
+Consequently, for every execution,
+\[
+  \sum_t c_t
+  =\sum_t\widehat c_t+\Phi_0-\Phi_m
+  \le\sum_t\widehat c_t
+  \qquad\text{(validity of the potential method)},
+\]
 
-\begin{itemize}
-    \item \textbf{Validity of the potential.}
-    Since \(|\Sample|\ge 0\), we have
-    \[
-        \Phi(\Sample)=3|\Sample|\ge 0
-    \]
-    at all times.  Initially, \(\Sample=\varnothing\), so \(\Phi_0=0\).
-
-    \item \textbf{Successful insertion.}
-    A successful ordinary insertion has actual cost \(1\) and increases the
-    potential by \(3\).  Its amortized cost is
-    \[
-        \widehat c_{\mathrm{ins}} = 1+3=4.
-    \]
-
-    \item \textbf{Successful deletion.}
-    An ordinary deletion of a retained item has actual cost \(1\) and
-    decreases the potential by \(3\).  Its amortized cost is
-    \[
-        \widehat c_{\mathrm{del}} = 1-3=-2.
-    \]
-
-    \item \textbf{Thinning step.}
-    Let \(s\) be the number of items scanned and \(R\) the number of items
-    removed.  Counting one unit for each scanned item and one for each
-    deletion, the actual mutation cost is \(s+R\). Since each removal
-    decreases the potential by \(3\), the change in potential is \(-3R\).
-    Thus, the amortized cost is
-    \[
-      \widehat c_{\mathrm{thin}}
-      = c_{\mathrm{thin}} + \Delta\Phi
-      = (s+R) + (-3R)
-      = s-2R.
-  \]
-    Each of the \(s\) items is removed independently with probability
-    \(1/2\).  Therefore,
-    \[
-        R\sim\operatorname{Bin}(s,1/2)
-        \qquad\text{and}\qquad
-        \mathbb{E}[R]=\frac{s}{2}.
-    \]
-    Consequently,
-    \[
-        \mathbb{E}\!\left[\widehat c_{\mathrm{thin}}\right]
-        =s-2\mathbb{E}[R]
-        =0.
-    \]
-    Thus the expected amortized mutation cost of a thinning step is zero.
-
-    \item \textbf{Update of \(p\).}
-    Updating \(p\), evaluating conditions, and performing unsuccessful set
-    operations each take \(O(1)\) time.  There is at most one thinning step
-    per iteration, so these fixed costs contribute \(O(1)\) per iteration.
-\end{itemize}
-
-The expected amortized cost is therefore \(O(1)\) per stream position.  Over
-all \(m\) positions, the expected sum of the amortized costs is \(O(m)\).
-Because \(\Phi_0=0\) and the final potential is nonnegative, the potential
-method implies that the expected actual running time is also \(O(m)\).
+A successful insertion has amortized mutation cost \(1+3=4\), and deleting
+a retained item has cost \(1-3=-2\). For a thinning step, let
+\(s\) be the number of entries scanned and \(R\) the number removed. Its
+actual scan-and-deletion cost is \(s+R\), while its potential change is
+\(-3R\), so its amortized cost is \(s-2R\). Let \(\mathcal H\) denote the
+complete history immediately before the thinning step. Conditional on
+\(\mathcal H\), the value of \(s\) is fixed, and every one of the \(s\)
+stored entries is removed independently with probability \(1/2\). Therefore
+\[
+  R\mid\mathcal H\sim\operatorname{Bin}(s,1/2)
+  \qquad\text{and hence}\qquad
+  \mathbb E[R\mid\mathcal H]=\frac{s}{2}.
+\]
+Using linearity of conditional expectation and the fact that \(s\) is
+\(\mathcal H\)-measurable, the expected amortized thinning cost is
+\begin{align*}
+  \mathbb E[s-2R\mid\mathcal H]
+  &=\mathbb E[s\mid\mathcal H]
+    -2\mathbb E[R\mid\mathcal H] \\
+  &=s-2\left(\frac{s}{2}\right) \\
+  &=0.
+\end{align*}
+All non-thinning work contributes \(O(1)\) amortized cost per item, while
+thinning contributes zero in conditional expectation. Hence each item has
+\(O(1)\) expected amortized cost, so linearity of expectation and the validity
+of the potential method give \(O(m)\) expected actual time for a stream of
+length \(m\).
 
 \subsection{Correctness}
 \label{sec:correctness}
@@ -254,17 +233,16 @@ fixed-\(p\) estimator in \cref{app:fixed-p-unbiased} suggests what we would
 like to recover: at every possible level \(p=2^{-k}\), each distinct item
 should have one independent survival indicator with probability \(2^{-k}\).
 
-To see why this may be possible, follow one item from its latest occurrence.
-Suppose that occurrence is processed at level \(p=2^{-q}\), and that the run
-later reaches level \(2^{-k}\), where \(k\ge q\).  The item must first be
-inserted, with probability \(2^{-q}\), and must then survive \(k-q\) halvings,
-each with probability \(1/2\).  Its total survival probability is
+For intuition, fix two levels \(q\le k\) in advance. An item sampled at level
+\(2^{-q}\) and then subjected to \(k-q\) independent thinning steps has the
+marginal survival probability
 \begin{equation}
   2^{-q}\left(\frac12\right)^{k-q}=2^{-k}.
   \label{eq:item-survival}
 \end{equation}
-Crucially, the result depends only on the final level \(k\), not on the level
-\(q\) at which the occurrence arrived.  \Cref{alg:relaxed} nevertheless exposes two
+The calculation is not a claim about conditioning on the adaptive event that
+the run reaches level \(k\); that conditioning may change distributions. It
+only motivates the pathwise construction below. \Cref{alg:relaxed} exposes two
 sources of randomness: an occurrence is inserted with the current probability
 \(p\), and, whenever \(p\) is halved, each sampled item is independently
 retained with probability \(1/2\).  A valid coupling must reproduce both kinds
@@ -291,10 +269,12 @@ is already at most \(p\), the conditional probability of being at most
   &=\frac12.
 \end{aligned}
 \]
-Conditional on the history immediately before a thinning step, the only
-information revealed about the value attached to each currently sampled item
-is that it lies in \([0,p]\).  Those attached values therefore remain
-independent and uniform on \([0,p]\).  Their threshold tests at \(p/2\) are
+This representation can be justified by induction using deferred decisions:
+before a thinning step, the history has revealed for each currently sampled
+item only the threshold comparisons needed to place its attached value in
+\([0,p]\), while attached values belonging to distinct latest occurrences are
+independent. Conditional on that history, those values are therefore uniform
+on \([0,p]\). Their threshold tests at \(p/2\) are
 independent Bernoulli trials with parameter \(1/2\), exactly like the fresh
 thinning coins in \cref{alg:relaxed}.  Hence the threshold representation has
 the same distribution as the original insertion-and-thinning process.  Its
@@ -412,7 +392,7 @@ threshold.  Then \(p=1\), the final sample is \(S_m\), and the output is exactly
 \(\Fzero\).  We may therefore assume \(\Fzero\ge\thresh\) in the remainder of
 the proof.
 
-At terminal level \(q\), the mean sample size is
+For the unconditioned fixed-level variable \(Z_{m,q}\), the mean is
 \[
   \mu_q=2^{-q}\Fzero.
 \]

@@ -42,18 +42,9 @@
   \refstepcounter{algorithm}%
   \label{#1}%
   \begin{tcolorbox}[
-    colback=reportlight,
-    colframe=reportline,
-    boxrule=.6pt,
-    arc=2pt,
-    left=8pt,
-    right=8pt,
-    top=7pt,
-    bottom=7pt,
+    reporttitledpanel,
     title={\textbf{Algorithm \thealgorithm: #2}},
-    fonttitle=\normalsize,
-    coltitle=white,
-    colbacktitle=reportblue
+    fonttitle=\normalsize\bfseries
   ]
   \small
 }{%
@@ -66,7 +57,7 @@
 \newcommand{\algline}[2]{%
   \noindent
   \begin{minipage}[t]{2.2em}
-    \raggedleft\color{reportblue}#1:
+    \raggedleft\color{reportmuted}#1:
   \end{minipage}%
   \hspace{0.65em}%
   \begin{minipage}[t]{\dimexpr\linewidth-2.85em\relax}
@@ -76,12 +67,5 @@
 
 % Reusable statement boxes.
 \newtcolorbox{resultbox}{
-  colback=reportlight,
-  colframe=reportline,
-  boxrule=.6pt,
-  arc=2pt,
-  left=8pt,
-  right=8pt,
-  top=7pt,
-  bottom=7pt
+  reportpanel
 }

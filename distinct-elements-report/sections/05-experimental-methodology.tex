@@ -1,4 +1,6 @@
-\section{Experimental methodology}
+\section{Experimental evaluation}
+
+\subsection{Methodology}
 \label{sec:methodology}
 
 \Cref{sec:theory} proves that \cref{alg:estimator} is an
@@ -8,21 +10,21 @@ known answer, measure how much of the proven margin is used in practice, and
 compare the estimator with the baselines of \cref{sec:baselines}. This section
 fixes the design and the analysis; the results follow in \cref{sec:results}.
 
-\subsection{Objectives}
+\subsubsection{Objectives}
 \label{sec:experiment-objectives}
 
 Each requirement of the Project~9 brief (accuracy against \(\varepsilon\) and
 \(\delta\), conservatism of the threshold, comparison with classical
-estimators) becomes one experiment (\cref{tab:experiments}). E1 tests all
-three claims of \cref{thm:main}, accuracy, space and update time, on the same
-runs. The baselines are compared in a separate experiment (E3) rather than in
+estimators) becomes one experiment (\cref{tab:experiments}). E1 tests the
+accuracy and space claims of \cref{thm:main}, plus this report's added
+expected-time result, on the same runs. The baselines are compared in a separate experiment (E3) rather than in
 E1, because only the paper estimator has an \((\varepsilon,\delta)\)
 guarantee: the failure rate of HyperLogLog or KMV cannot be tested against
-\(\delta\) in the same way. Every run is also checked against the analysis:
-the output is exact when \(\Fzero < \thresh\), the number of halvings matches
-the level predicted from \(\Fzero\) and \(\thresh\), and the estimate is
-unbiased (\cref{tab:checks}). \Cref{tab:proof-steps} states, for each
-experiment, the step of the proof it tests.
+\(\delta\) in the same way. Deterministic checks cover the sample-size bound,
+exactness below the threshold, and reproducibility for a fixed seed. Halving
+counts, signed errors, and timings are distributional diagnostics rather than
+implementation invariants (\cref{tab:checks}). \Cref{tab:proof-steps} states,
+for each experiment, the claim being probed.
 
 \begin{table}[htbp]
 \centering\small
@@ -38,50 +40,70 @@ E1 & Does the estimator meet \cref{thm:main} in accuracy, space and update
   \(\Pr[\text{error} > \varepsilon \text{ or } \bot] \le 5\delta/8\); at most
   \(\thresh = O(\varepsilon^{-2}\log(m/\delta))\) stored items; expected
   amortised \(O(1)\) time per item (\cref{sec:space,sec:time,sec:correctness}) &
-  run; \(m\)-sweep to run \\
+  completed; \(m\)-sweep not run \\
 E2 & How much smaller can \(\thresh\) be and still meet \(\delta\)? &
   slack in the Chernoff and union bounds (\cref{sec:correctness}) & run \\
-E3 & Which estimator is most accurate for equal memory, and which needs least
-  memory for equal error? & comparison with WP4 baselines
+E3 & How does error vary with logical state and target accuracy across the
+  three approximate estimators? & comparison with the HLL and KMV baselines
   (\cref{sec:baselines}) & E3a run; E3b to run \\
-E4 & Does stream order change the error? &
+E4 & Does stream order change the empirical error distribution? &
   guarantee holds for any fixed order (\cref{sec:problem}) &
-  run (paper estimator); baselines to run \\
+  completed for paper estimator; baselines incomplete \\
 E5 & Do the results hold on real streams? & E1 and E3 on real data &
   final report \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\subsection{Estimators and workloads}
+\subsubsection{Estimators and workloads}
 \label{sec:estimators-workloads}
 
+The experiment harness currently registers the Python reference estimator
+\texttt{cvm\_reference.py} from the estimator module. It follows
+Algorithm~1 of the corrected arXiv version: it removes the arriving key from a
+Python \texttt{dict}, samples the key with \texttt{random.Random(seed)}, and,
+when the dictionary reaches \(\thresh\), independently retains entries with
+probability \(1/2\) and halves \(p\). A thinning that removes no entry sets a
+failure flag; otherwise the query returns \(|\Sample|/p\). The implementation
+records the maximum sample size, number of halvings, threshold, and failure
+flag. It validates \(m\), \(\varepsilon\), \(\delta\), explicit thresholds,
+and threshold scales.
+
+The dictionary is used for reproducible insertion-order traversal; Python's
+randomised hash-table layout therefore does not choose the order in which
+thinning coins are consumed. A fresh estimator is constructed for every
+configuration and seed. The repository test command currently passes 145
+tests, including estimator, stream, harness, and baseline tests. This is a
+tested reference implementation; the completed runs should be reproduced with
+the reviewed implementation before final submission.
+
 The \textbf{paper estimator} follows the corrected version of the paper
-\citep{chakraborty2023distinct}, as implemented by WP2: each arriving item is
+\citep{chakraborty2023distinct}, using the reference implementation:
+each arriving item is
 removed from the sample and re-inserted with probability \(p\); when the
 sample reaches \(\thresh\) elements, each is kept with probability \(1/2\) and
 \(p\) is halved; if none is removed, the run returns \(\bot\). For E2 and E4
 the threshold is scaled to \(\thresh_c = \max\{2, \lceil c\thresh \rceil\}\);
 \(c = 1\) is the algorithm of the paper. An \textbf{exact hash set} gives the
 true \(\Fzero\) and is excluded from memory comparisons. The
-\textbf{baselines} delivered by WP4 are HyperLogLog with \(r = 2^b\)
+\textbf{baselines} are HyperLogLog with \(r = 2^b\)
 registers and KMV with \(k\) retained hashes (\cref{sec:baselines}). Both hash
-each item with a 64-bit BLAKE2b hash keyed by the algorithm seed, so a run is
+each item with a 64-bit BLAKE2b digest of the seed-prefixed value, so a run is
 deterministic, and their only randomness is the choice of hash function. They
-are used through thin adapters to the harness's common estimator interface;
-the WP4 exact counter is equivalent to the hash set above, which remains the
-oracle. The off-the-shelf estimator required by the brief is not part of the
-WP4 delivery and is added before the final report.
-Memory is the logical state size under one model for all estimators:
-\(8\thresh_c\) bytes for the paper estimator (64-bit identifiers),
-\(6r/8\) bytes for HyperLogLog (6-bit registers, \cref{sec:baseline-hll}) and
-\(8k\) bytes for KMV (64-bit hashes; the membership set only indexes the heap
-and is not counted). At a budget of \(B\) bytes the paper estimator uses
-\(\thresh = B/8\), which no longer corresponds to a pair
-\((\varepsilon,\delta)\), KMV uses \(k = B/8\), and HyperLogLog uses the
-largest power of two that fits, \(r = B\) for the budgets of E3; HyperLogLog
-therefore uses \(3B/4\) and holds eight times as many cells as the other
-two.
+implement the harness's common estimator interface directly; the exact hash
+set above remains the oracle. The off-the-shelf estimator required by the
+brief is not part of the current implementation and is added before the final report.
+The experiment records an algorithmic payload model separately from Python
+object memory: \(8\thresh_c\) bytes for sampled 64-bit identifiers and
+\(6r/8\) packed bytes for HyperLogLog registers. A KMV sample has \(8k\) bytes
+of retained-hash payload, but the delivered implementation stores those
+hashes in both a heap and a membership set, so its current logical state is at
+least \(16k\) bytes before container overhead. The existing E3a configurations
+use the nominal payload parameter \(B\): \(\thresh=k=B/8\) and \(r=B\).
+Consequently they are capacity-matched configurations, not equal-memory
+measurements of the delivered implementations. Any comparison must plot the
+corrected logical state (CVM \(B\), HLL \(3B/4\), KMV at least \(2B\)) and
+report Python memory separately.
 
 \begin{table}[htbp]
 \centering\small
@@ -97,8 +119,8 @@ S2 all-distinct & random permutation of \(1,\dots,m\) & 100,000 &
   largest \(\Fzero\), most halvings \\
 S3 Zipf & \(m\) draws from \(\{1,\dots,10^6\}\),
   \(\Pr[k] \propto k^{-1.1}\) & 23,999 &
-  skewed, web-like; repeats must count once \\
-S4 heavy repeats & 300 values repeated & 300 &
+  heavy-tailed synthetic data; repeats must count once \\
+S4 heavy repeats & draws from 300 possible values & 300 (realised) &
   \(\Fzero < \thresh\): output must be exact (unit tests) \\
 S5 reordered & S3 shuffled, sorted, in bursts, new items last & 23,999 &
   favourable and unfavourable orders (E4) \\
@@ -111,7 +133,7 @@ We generate each stream once from a fixed seed, so it and its exact \(\Fzero\)
 are known, and it is fixed before any algorithm run, as in \cref{thm:main}; an
 adaptive adversary is not tested. Details are in \cref{tab:streams}.
 
-\subsection{Parameters and runs}
+\subsubsection{Parameters and runs}
 \label{sec:parameters}
 
 The estimator only approximates when \(\Fzero \gg \thresh\). For
@@ -119,13 +141,16 @@ The estimator only approximates when \(\Fzero \gg \thresh\). For
 every \(\Fzero\), so we use \(\varepsilon \in \{0.2, 0.3, 0.5\}\) and
 \(\delta \in \{0.01, 0.1\}\), giving \(\thresh\) between 1,101 and 7,877
 (6,880 for \(\varepsilon = 0.2, \delta = 0.1\)) and two to seven halvings.
-For the space and time claims, E1 also runs S2 at
+For a future scaling check of the space and time claims, the E1 design also
+includes S2 at
 \(m \in \{10^4, 10^5, 10^6\}\) with \(\varepsilon = 0.2\), \(\delta = 0.1\)
-and 200 seeds each: \(\thresh\) then grows only with \(\log m\) while
-\(\Fzero\) grows with \(m\). E2 and E4 scale the threshold as listed in
+and 200 seeds each; this \(m\)-sweep has not yet been run. In the design,
+\(\thresh\) grows only with \(\log m\) while \(\Fzero\) grows with \(m\).
+E2 and E4 scale the threshold as listed in
 \cref{tab:setup}. E3 fixes one side of the accuracy--memory trade-off at a
-time. \emph{E3a (equal memory)} runs the paper estimator, HyperLogLog and KMV
-on S1--S3 at ten budgets \(B = 2^6, \dots, 2^{15}\) bytes (64~B to 32~KiB,
+time. \emph{E3a (capacity-matched payload)} configures the paper estimator,
+HyperLogLog and KMV on S1--S3 at ten nominal budgets
+\(B = 2^6, \dots, 2^{15}\) bytes (64~B to 32~KiB,
 \(\thresh = k = 8, \dots, 4{,}096\)); the memory each estimator needs for a
 target \((\varepsilon,\delta)\) is the smallest budget at which its failure
 rate satisfies \(\delta^+ \le \delta\), read from the same runs at a
@@ -146,9 +171,10 @@ for HyperLogLog and KMV at \(B = 1\)~KiB. Each configuration runs with
 2,000 algorithm seeds: with no failures the 95\% upper bound on the failure
 probability is about \(3.8/n = 0.0019\), below both values of \(\delta\).
 \Cref{tab:setup} summarises the setup; the thresholds are listed in
-\cref{tab:tau,tab:tauc}, the E3 settings in \cref{tab:e3-params}, and the 143
-configurations already run (286,000 runs) and the 41 still to run in
-\cref{tab:configs}.
+\cref{tab:tau,tab:tauc}, and the E3 settings in \cref{tab:e3-params}.
+The completed data contain 143 configurations and 286,000 runs, including the
+full E3a grid (90 configurations, 180,000 runs); 44 configurations (82,600
+runs) are still planned (\cref{tab:configs}).
 
 \begin{table}[htbp]
 \centering\small
@@ -179,7 +205,7 @@ E4 & \(c = 1\) and \(c = 1/16\); baselines at \(B = 1\)~KiB &
 \end{tabularx}
 \end{table}
 
-\subsection{Randomness and reproducibility}
+\subsubsection{Randomness and reproducibility}
 \label{sec:reproducibility}
 
 The stream seed (fixed at 0) determines the data; the algorithm seed
@@ -189,17 +215,17 @@ probability space of \cref{thm:main}. Each run draws all random choices from
 \texttt{random.Random(seed)}: a choice with probability \(q\) succeeds if a
 uniform \(u \in [0,1)\) satisfies \(u < q\). The sample is a Python
 \texttt{dict}, so halvings do not depend on Python's randomised hashing, and a
-run is a deterministic function of its configuration and seed. Every run is
-appended as one row to a CSV file and never dropped, including runs that
-return \(\bot\); all tables and figures are generated from these files.
-Implementation details and the commands that reproduce every result are in
-\cref{tab:impl}. The runs used Python~3.13 on 2 CPU cores [TODO: machine
-model, CPU, RAM, OS] and the WP3 pipeline at commit \texttt{d8722af}, whose
-estimator matches the shared WP2 implementation apart from input validation;
-E1, E2 and E4 took about 12 minutes. Final results will be regenerated from
-the project release [TODO: release tag].
+run is a deterministic function of its configuration and seed. Each completed
+run is appended as one row to a CSV file, including runs that return \(\bot\);
+the analysis pipeline reads these files without modifying them.
+Implementation details and the commands that reproduce the pipeline are in
+\cref{tab:impl}. The CSV schema records the algorithm and stream seeds, but
+the machine model, CPU, RAM, operating system, and exact repository release
+were not archived with the legacy runs. Their accuracy and logical-state
+measurements remain usable; their wall-clock timings are provisional and must
+not be used for cross-machine conclusions.
 
-\subsection{Metrics and analysis}
+\subsubsection{Metrics and analysis}
 \label{sec:metrics}
 
 For an output \(\widehat F_0\) we record the relative error
@@ -217,9 +243,12 @@ relative to \(\varepsilon\), with histograms of the signed error. For space,
 it checks that the largest sample never exceeds \(\thresh_c\), compares it
 with the \(\Fzero\) items of the exact counter, and plots it against
 \(\varepsilon\), \(\delta\) and \(m\) next to the predicted
-\(\varepsilon^{-2}\log(m/\delta)\) shape. For time, it reports the median time per item against \(\thresh_c\)
-(using the E2 runs) and against \(m\), and the amortised halving work
-\(h\thresh_c/m\) coin flips per item, both of which should stay flat.
+\(\varepsilon^{-2}\log(m/\delta)\) shape. For time, it reports the mean time
+per item with uncertainty against \(\thresh_c\) and, once the \(m\)-sweep is
+available, against \(m\). Median time is a secondary robustness statistic.
+The exact instrumented thinning work is \(h\thresh_c/m\) coin flips per item.
+These measurements probe an expected amortised bound; they are not required
+to be flat in every finite configuration.
 \textbf{E2} reports the conservatism factor \(1/c^*\), where \(c^*\) is the
 smallest scale with \(\delta^+ \le \delta\) on every stream. To locate the
 slack, each run is classified by the events of \cref{sec:correctness}
@@ -243,40 +272,140 @@ settings). Update times are compared only between implementations in the
 same language; the baselines spend most of their time on BLAKE2b hashing, so
 their times measure this implementation rather than the algorithms.
 
-\subsection{Limitations}
+\subsubsection{Limitations}
 \label{sec:limitations}
 
 The estimator is given the true stream length \(m\), which many real streams
-do not announce. Each workload is a single stream, so the guarantee is
-confirmed on these streams rather than on all streams. The conservatism
+do not announce. Each workload is a single stream, so the observations can be
+consistent with the guarantee but cannot confirm it for all streams. The conservatism
 factor is measured only at \(\varepsilon = 0.2, \delta = 0.1\). With 2,000
 runs, failure probabilities below about 0.002 cannot be distinguished from
 zero. The accuracy of HyperLogLog and KMV is analysed for ideal random hashes;
 the experiments use a fixed 64-bit hash, so they measure that implementation.
-Memory is logical, not measured: the WP4 code stores one byte per HyperLogLog
-register and a membership set beside the KMV heap.
+Memory is modelled rather than measured: the current code packs HyperLogLog
+registers in a byte array and duplicates KMV hashes between a heap and a
+membership set. E3a doubles the budget between configurations, so the
+memory each estimator needs is resolved only to a factor of two.
 
-\begin{tcolorbox}[colback=reportlight, colframe=reportline, boxrule=.6pt,
-  arc=2pt, title={\textbf{Next steps before the final report}},
-  fonttitle=\normalsize, coltitle=white, colbacktitle=reportblue]
+\begin{tcolorbox}[reporttitledpanel,
+  title={\textbf{Next steps before the final report}},
+  fonttitle=\normalsize\bfseries]
 \small
 \begin{enumerate}[leftmargin=1.5em, itemsep=2pt, topsep=0pt]
-  \item Run E3b and the baseline part of E4 (41 configurations, 82,000 runs;
-    \cref{tab:configs}). E3a is complete (90 configurations, 180,000 runs,
-    \texttt{results/e3a.csv}).
-  \item Extend the analysis to the E3 and E4 baseline runs: error against logical memory for
-    E3a (HyperLogLog at its actual \(3B/4\) bytes, \(\bot\) rate of the
-    paper estimator at small budgets shown separately), the E3b failure rates
-    against \(\delta\), and a per-seed check that the baseline estimates are
-    identical across the four orders of E4.
-  \item Choose the off-the-shelf estimator, which the WP4 delivery does not
+  \item Correct KMV memory accounting, then run E3b, the baseline part of E4,
+    and the \(m\)-sweep (44 configurations, 82,600 runs; \cref{tab:configs}).
+    E3a is complete (90 configurations, 180,000 runs,
+    \texttt{results/e3a.csv}); the HyperLogLog and KMV estimators are already
+    registered and tested.
+  \item Extend the analysis to the E3b and E4 baseline runs: the E3b failure
+    rates against \(\delta\), and a per-seed check that the baseline estimates
+    are identical across the four orders of E4. Add the E3a figures of error
+    against logical memory (\cref{sec:results-e3a}).
+  \item Choose the off-the-shelf estimator, which the current baseline set does not
     include, and add it to E3.
-  \item Rerun E1, E2 and E4 with the WP2 implementation, and run the E1
+  \item Replace the reference estimator with the reviewed implementation,
+    rerun E1, E2 and E4, and run the E1
     \(m\)-sweep for space and update time.
   \item Repeat E1 on several stream seeds and at \(m = 10^6\), and E2 at
     \(\delta = 0.01\).
   \item Select and document two public logs, and run E5.
-  \item Check the failure-event breakdown (\cref{tab:events}) with WP1 against
-    \cref{sec:correctness}.
+  \item Independently check the failure-event breakdown
+    (\cref{tab:events}) against \cref{sec:correctness}.
 \end{enumerate}
 \end{tcolorbox}
+
+\subsection{Results and discussion}
+\label{sec:results}
+
+The completed legacy CSV files contain 106,000 unique
+\((\text{configuration},\text{seed})\) rows: 36,000 for E1, 54,000 for E2,
+and 16,000 for the paper-estimator order study. No duplicate key occurs in
+these files. The E3a file adds 180,000 rows, analysed in
+\cref{sec:results-e3a}. The current repository test command includes the
+baseline estimator tests.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Results recomputed directly from the completed legacy CSV files.}
+\label{tab:current-results}
+\begin{tabularx}{\linewidth}{@{}lrr>{\raggedright\arraybackslash}X@{}}
+\toprule
+Experiment & Configs & Runs & Verified observation \\
+\midrule
+E1 & 18 & 36,000 & No \(\bot\), target-error, or sample-bound violation;
+  the largest ratio of relative error to \(\varepsilon\) is 0.276. \\
+E2 & 27 & 54,000 & \(c=1/32\) is the smallest tested scale whose 95\% Wilson
+  upper bound stays below \(\delta=0.1\) on every stream. At \(c=1/64\), the
+  uniform stream has 210 failures in 2,000 runs (upper bound 0.119). \\
+E4 & 8 & 16,000 & At \(c=1\) no run fails. At \(c=1/16\), five runs fail
+  across the four orders; the order-specific empirical errors are not
+  identical. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+These observations do not prove the theorem, but E1 does not contradict it on
+the tested fixed streams. E2 shows that the theorem's threshold is
+conservative for this grid: reducing it by a factor of 32 still meets the
+chosen Wilson criterion on all three streams, whereas a factor of 64 does
+not. E4 demonstrates why the theorem must not be interpreted as an
+order-invariance statement: it guarantees each fixed order separately, while
+the observed error values and failures can differ between orders.
+
+Timing results are withheld because the legacy runs lack complete machine
+and release metadata.
+
+\subsubsection{Capacity-matched comparison (E3a)}
+\label{sec:results-e3a}
+
+E3a is complete: 90 configurations with 2,000 seeds each and no duplicate
+\((\text{configuration},\text{seed})\) key. \Cref{tab:e3a-memory} gives, for
+each target, the smallest budget at which the failure rate satisfies
+\(\delta^+ \le \delta\) on all three streams, converted to logical state:
+\(B\) for the paper estimator, \(3B/4\) for HyperLogLog, and at least \(2B\)
+for KMV, whose current implementation stores each hash twice. Because the
+budget doubles between configurations, each entry is resolved only to a
+factor of two; an entry at the bottom of the grid is an upper bound.
+
+\begin{table}[htbp]
+\centering\small
+\caption{E3a: logical state in bytes needed to reach \(\delta^+ \le \delta\)
+on S1--S3 (largest over the three streams).}
+\label{tab:e3a-memory}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+\(\varepsilon\) & \(\delta\) & Paper estimator & HyperLogLog & KMV \\
+\midrule
+0.2 & 0.1  & 1,024 & 96          & \(\ge\) 2,048 \\
+0.2 & 0.01 & 4,096 & 192         & \(\ge\) 4,096 \\
+0.3 & 0.1  & 512   & \(\le\) 48  & \(\ge\) 512   \\
+0.3 & 0.01 & 2,048 & 96          & \(\ge\) 2,048 \\
+0.5 & 0.1  & 256   & \(\le\) 48  & \(\ge\) 256   \\
+0.5 & 0.01 & 512   & \(\le\) 48  & \(\ge\) 1,024 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+HyperLogLog needs the least state for every target, between 5 and 21 times
+less than the paper estimator; the smaller ratios are limited by the bottom
+of the grid. This matches the representation: a register holds 6 bits, while
+a sampled identifier or retained hash holds 64. At equal capacity
+(\(k = \thresh\)), KMV and the paper estimator have similar errors: at
+\(B = 1\)~KiB the 95th-percentile relative error is 0.17 for KMV on every
+stream and 0.19--0.23 for the paper estimator (0.06 for HyperLogLog). Under
+its nominal \(8k\)-byte payload KMV would need no more memory than the paper
+estimator, but charged the duplicated state of the delivered implementation,
+it needs the same state for four targets and twice as much for two. The
+paper estimator returned \(\bot\) in 91 to 101 of 2,000 runs per stream at
+\(B = 64\) bytes (\(\thresh = 8\)) and in no run at larger budgets. The
+95th-percentile error decreases as \(B\) grows for every estimator and
+stream, except for HyperLogLog on S2 between 16 and 32~KiB. Two HyperLogLog configurations have a mean signed error of about
+\(+1\%\), S2 at \(r = 32{,}768\) and S3 at \(r = 8{,}192\); in both,
+\(\Fzero/r \approx 3\), just above the point \(2.5r\) at which our
+implementation switches from linear counting to the raw estimate.
+
+These are capacity-matched observations on fixed streams. They rank the
+estimators by memory at a target error, but they do not test the paper
+estimator's \((\varepsilon,\delta)\) configuration, which E1 covers, nor whether
+the baselines' standard-error settings deliver \(\delta\), which is the
+question of E3b.

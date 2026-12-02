@@ -3,7 +3,10 @@
 \NeedsTeXFormat{LaTeX2e}
 \ProvidesPackage{vgu-report}[2026/11/26 VGU Project 9 report style]
 
-\RequirePackage[left=.9in,right=.9in,bottom=1in,top=1.12in,headsep=16pt]{geometry}
+% The reference template uses a compact A4 research-diary page with roughly
+% 2 cm side margins and 2.5 cm vertical margins. Keep enough head room for the
+% VGU wordmark while retaining those proportions.
+\RequirePackage[hmargin=2cm,top=2.45cm,bottom=2.5cm,headsep=12pt,footskip=28pt]{geometry}
 \RequirePackage[T1]{fontenc}
 \RequirePackage[utf8]{inputenc}
 \RequirePackage{lmodern}
@@ -40,25 +43,58 @@
 \RequirePackage{fancyhdr}
 \RequirePackage{xparse}
 \RequirePackage{caption}
+\RequirePackage{placeins}
 
 \definecolor{vguorange}{HTML}{F58220}
-\definecolor{reportblue}{HTML}{234A73}
-\definecolor{reportlight}{HTML}{F5F7F9}
-\definecolor{reportline}{HTML}{657786}
+\definecolor{reportink}{HTML}{1A1A1A}
+\definecolor{reportblue}{HTML}{1A1A1A}
+\definecolor{reportlight}{HTML}{F3F3F3}
+\definecolor{reportline}{HTML}{5C5C5C}
+\definecolor{reportmuted}{HTML}{666666}
 
 \setlist{nosep,leftmargin=*}
 \hypersetup{
-  colorlinks=true,
-  linkcolor=reportblue,
-  citecolor=reportblue,
-  urlcolor=reportblue
+  hidelinks
 }
-\captionsetup{font=small,labelfont=bf}
+\captionsetup{
+  font=small,
+  labelfont=bf,
+  labelsep=colon,
+  justification=centering,
+  singlelinecheck=true,
+  skip=6pt
+}
 
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{0.55em}
+\setlength{\parskip}{0.1in}
 \setlength{\headheight}{34pt}
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{1.08}
 \allowdisplaybreaks
+\raggedbottom
+
+% Shared panel treatment: square, lightly ruled, and monochrome like the
+% reference template. Content-specific environments add only their titles.
+\tcbset{
+  reportpanel/.style={
+    enhanced,
+    breakable,
+    colback=white,
+    colframe=reportline,
+    boxrule=.45pt,
+    arc=0pt,
+    left=8pt,
+    right=8pt,
+    top=7pt,
+    bottom=7pt
+  },
+  reporttitledpanel/.style={
+    reportpanel,
+    colbacktitle=reportlight,
+    coltitle=reportink,
+    fonttitle=\bfseries
+  }
+}
 
 \providecommand{\ReportLogoPath}{assets/logos/VGU-Logo.png}
 \providecommand{\ReportRunningTitle}{Midterm Paper Replication}
@@ -67,14 +103,16 @@
 
 \fancypagestyle{vgureport}{%
   \fancyhf{}%
-  \fancyhead[L]{\includegraphics[width=2.45cm]{\ReportLogoPath}}%
+  \fancyhead[L]{\includegraphics[width=2.35cm]{\ReportLogoPath}}%
   \fancyhead[C]{\small\scshape \ReportRunningTitle}%
   \fancyhead[R]{\small\scshape \ProjectShortName}%
-  \fancyfoot[L]{\small \InstitutionShortName}%
-  \fancyfoot[C]{\small\itshape Last revised: \today}%
-  \fancyfoot[R]{\small \thepage}%
-  \renewcommand{\headrulewidth}{0.5pt}%
-  \renewcommand{\footrulewidth}{0pt}%
+  \fancyfoot[L]{\parbox[c]{.28\textwidth}{\raggedright\small\scshape
+    \InstitutionShortName}}%
+  \fancyfoot[C]{\parbox[c]{.42\textwidth}{\centering\small\itshape
+    Last revised: \today}}%
+  \fancyfoot[R]{\parbox[c]{.18\textwidth}{\raggedleft\small\thepage}}%
+  \renewcommand{\headrulewidth}{0.4pt}%
+  \renewcommand{\footrulewidth}{0.4pt}%
 }
 
 % One switch controls whether incomplete-section guidance appears in the PDF.
@@ -84,20 +122,10 @@
 \NewDocumentCommand{\ReportPlaceholder}{m m m}{%
   \ifReportDraft
     \begin{tcolorbox}[
-      enhanced,
-      breakable,
-      colback=vguorange!4,
-      colframe=vguorange!75!black,
-      boxrule=.65pt,
-      arc=1.5pt,
-      left=8pt,
-      right=8pt,
-      top=7pt,
-      bottom=7pt,
+      reporttitledpanel,
+      colback=reportlight,
       title={Draft placeholder --- #1},
-      fonttitle=\bfseries,
-      coltitle=black,
-      colbacktitle=vguorange!18
+      colbacktitle=reportlight
     ]
       \textbf{Required content}
 
@@ -112,5 +140,5 @@
 }
 
 \NewDocumentCommand{\DraftField}{m}{%
-  \ifReportDraft\textcolor{vguorange!75!black}{[#1]}\fi
+  \ifReportDraft\textcolor{reportmuted}{[#1]}\fi
 }

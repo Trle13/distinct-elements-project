@@ -1,4 +1,4 @@
-"""Exact baseline: a hash set (WP4 owns the final version; this one lets WP3 test the harness)."""
+"""Exact baseline implemented as a hash set."""
 from .base import Estimator, ITEM_BYTES
 
 

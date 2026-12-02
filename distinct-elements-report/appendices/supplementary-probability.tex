@@ -1,9 +1,5 @@
-\section*{Appendix}
-\phantomsection
-\addcontentsline{toc}{section}{Appendix}
-\setcounter{subsection}{0}
-\renewcommand{\thesubsection}{A.\arabic{subsection}}
-\renewcommand{\theHsubsection}{appendix.\arabic{subsection}}
+\section{Supplementary probability}
+\label{app:supplementary-probability}
 
 \subsection{Fixed-probability benchmark and unbiasedness}
 \label{app:fixed-p-unbiased}
@@ -69,4 +65,5 @@ Thus the relative variance grows as \(p\Fzero\) decreases.
 The event \(\BadTwo\) identifies precisely the executions in which the final
 probability falls below the cutoff used in the proof.  On
 \(\overline{\BadTwo}\), we have
-\(p_m\Fzero\ge\thresh/4\), so neither problem occurs.
+\(p_m\Fzero\ge\thresh/4\), so the ensuing concentration bound controls both
+problems; it does not make an empty sample or a relative error impossible.

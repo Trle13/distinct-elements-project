@@ -161,7 +161,6 @@ no `/mnt/c` or parent-workspace path is used.
 In source files, `\ReportPlaceholder` marks an unfinished part of the report
 and records:
 
-- the responsible work package or team;
 - the content that must be written; and
 - the evidence required before the claims may be included.
 

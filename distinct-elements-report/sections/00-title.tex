@@ -1,57 +1,62 @@
 \begin{titlepage}
 \thispagestyle{empty}
-\centering
 
-\includegraphics[width=.42\textwidth]{\ReportLogoPath}\par
-\vspace{0.55cm}
-{\large \ProgrammeName\par}
-{\normalsize \SemesterName\par}
+\noindent
+\begin{minipage}[c]{.34\textwidth}
+  \includegraphics[width=.86\linewidth]{\ReportLogoPath}
+\end{minipage}\hfill
+\begin{minipage}[c]{.61\textwidth}
+  \raggedleft
+  {\large\scshape \ProgrammeName\par}
+  \vspace{2pt}
+  {\small \SemesterName\par}
+\end{minipage}
 
-\vspace{0.65cm}
-\textcolor{vguorange}{\rule{.82\textwidth}{1.1pt}}\par
-\vspace{0.72cm}
+\vspace{0.35cm}
+\noindent\rule{\textwidth}{0.4pt}
 
-{\Large\bfseries \CourseName\par}
-\vspace{0.22cm}
-{\large \ProjectShortName\par}
-\vspace{0.72cm}
+\vspace{1.55cm}
+\raggedright
+{\large\scshape \CourseName\par}
+\vspace{0.18cm}
+{\normalsize\scshape \ProjectShortName\par}
 
-{\LARGE\bfseries \ReportTitle\par}
-\vspace{0.28cm}
+\vspace{1.15cm}
+{\huge\bfseries \ReportTitle\par}
+\vspace{0.32cm}
 {\Large \ReportSubtitle\par}
-\vspace{0.42cm}
+\vspace{0.45cm}
 {\large\scshape \CheckpointName\par}
 
-\vspace{0.8cm}
-\begin{tcolorbox}[
-  width=.88\textwidth,
-  colback=reportlight,
-  colframe=reportline,
-  boxrule=.6pt,
-  arc=1.5pt,
-  left=10pt,
-  right=10pt,
-  top=10pt,
-  bottom=10pt
-]
-\centering
-\renewcommand{\arraystretch}{1.35}
-\begin{tabular}{@{}ll@{}}
-\textbf{\AuthorOne}   & Student ID: \AuthorOneId\\
-\textbf{\AuthorTwo}   & Student ID: \AuthorTwoId\\
-\textbf{\AuthorThree} & Student ID: \AuthorThreeId\\
-\textbf{\AuthorFour}  & Student ID: \AuthorFourId
-\end{tabular}
-\end{tcolorbox}
+\vspace{1.15cm}
+\renewcommand{\arraystretch}{1.28}
+\begin{tabularx}{\textwidth}{@{}Xr@{}}
+\toprule
+\multicolumn{2}{@{}l}{\textbf{Project team}}\\
+\midrule
+\AuthorOne   & Student ID: \AuthorOneId\\
+\AuthorTwo   & Student ID: \AuthorTwoId\\
+\AuthorThree & Student ID: \AuthorThreeId\\
+\AuthorFour  & Student ID: \AuthorFourId\\
+\bottomrule
+\end{tabularx}
 
 \ifReportDraft
-  \vspace{0.3cm}
-  {\normalsize Instructor: \DraftField{instructor name}\par}
+  \vspace{0.35cm}
+  {\normalsize\textbf{Instructor:} Bùi Văn Thạch\par}
 \fi
 
 \vfill
-{\normalsize \ReportDate\par}
-\vspace{0.25cm}
-\textcolor{vguorange}{\rule{.82\textwidth}{1.1pt}}\par
+\noindent\rule{\textwidth}{0.4pt}
+\vspace{0.18cm}
+\noindent
+\begin{minipage}[t]{.28\textwidth}
+  \raggedright\small\scshape \InstitutionShortName
+\end{minipage}%
+\begin{minipage}[t]{.44\textwidth}
+  \centering\small\itshape \ReportDate
+\end{minipage}%
+\begin{minipage}[t]{.28\textwidth}
+  \raggedleft\small\scshape \ProjectShortName
+\end{minipage}
 \end{titlepage}
-
