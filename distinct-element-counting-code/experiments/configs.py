@@ -1,7 +1,8 @@
 """Experiment definitions.
 
 Harness names differ from the report: harness E5 (stream order) is report E4, and
-E5_BASELINES is its HyperLogLog/KMV part. E3A/E3B are report E3; real logs are not yet added.
+E5b (e5_baselines) is its HyperLogLog/KMV part. E3a/E3b are report E3; real logs are not yet added.
+Run them with the run_all keys, e.g. ``python -m experiments.run_all E3a E3b E5b``.
 """
 from estimators.sketches import hll_b_for_rse, kmv_k_chebyshev, kmv_k_for_rse
 
@@ -14,11 +15,14 @@ STREAMS = {  # name -> (kind, params)
 }
 
 
+EPS = (0.2, 0.3, 0.5)
+
+
 def e1():
     """E1: does CVM meet (eps, delta)?  3 streams x eps {0.2,0.3,0.5} x delta {0.01,0.1}."""
     return [{"experiment": "E1", "estimator": "cvm", "est_params": {"eps": e, "delta": d},
              "stream": kind, "stream_params": sp, "m": M, "stream_seed": 0, "n_seeds": SEEDS}
-            for kind, sp in STREAMS.values() for e in (0.2, 0.3, 0.5) for d in (0.01, 0.1)]
+            for kind, sp in STREAMS.values() for e in EPS for d in (0.01, 0.1)]
 
 
 E2_SCALES = [1, 1 / 2, 1 / 4, 1 / 8, 1 / 16, 1 / 32, 1 / 64, 1 / 128, 1 / 256]
@@ -57,17 +61,21 @@ def e3a():
 def e3b():
     """E3b: equal target.  Baselines set from the Section 4 formulas for the E1 (eps, delta) grid;
     the CVM runs for the same targets are those of E1.  The RSE settings depend only on eps,
-    so they run once per eps and their failure rate is compared with both deltas."""
+    and several eps can give the same setting (HLL b = 4 for eps 0.3 and 0.5), so each distinct
+    setting runs once; ``eps_targets`` lists the eps it is compared with, each with both deltas."""
     out = []
     for kind, sp in STREAMS.values():
-        for e in (0.2, 0.3, 0.5):
-            settings = [("hll", {"setting": "rse", "b": hll_b_for_rse(e)}),
-                        ("kmv", {"setting": "rse", "k": kmv_k_for_rse(e)})]
-            settings += [("kmv", {"delta": d, "setting": "chebyshev", "k": kmv_k_chebyshev(e, d)})
-                         for d in (0.01, 0.1)]
-            out += [{"experiment": "E3b", "estimator": est, "est_params": {"eps": e, **p},
-                     "stream": kind, "stream_params": sp, "m": M, "stream_seed": 0, "n_seeds": SEEDS}
-                    for est, p in settings]
+        rse = {}                                     # (estimator, param, value) -> [eps, ...]
+        for e in EPS:
+            rse.setdefault(("hll", "b", hll_b_for_rse(e)), []).append(e)
+            rse.setdefault(("kmv", "k", kmv_k_for_rse(e)), []).append(e)
+        settings = [(est, {"eps_targets": targets, "setting": "rse", name: v})
+                    for (est, name, v), targets in rse.items()]
+        settings += [("kmv", {"eps": e, "delta": d, "setting": "chebyshev", "k": kmv_k_chebyshev(e, d)})
+                     for e in EPS for d in (0.01, 0.1)]
+        out += [{"experiment": "E3b", "estimator": est, "est_params": p,
+                 "stream": kind, "stream_params": sp, "m": M, "stream_seed": 0, "n_seeds": SEEDS}
+                for est, p in settings]
     return out
 
 

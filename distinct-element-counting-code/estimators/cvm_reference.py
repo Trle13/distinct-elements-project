@@ -38,6 +38,8 @@ class CVM(Estimator):
             raise ValueError("thresh_scale must be a positive finite number")
         self.rng = random.Random(seed)
         if thresh is not None:                 # fixed memory budget (E3a): thresh = B / 8
+            if thresh_scale != 1.0:
+                raise ValueError("thresh_scale cannot be combined with a fixed thresh")
             if isinstance(thresh, bool) or not isinstance(thresh, int) or thresh < 2:
                 raise ValueError("thresh must be an integer of at least 2")
             self.thresh = thresh

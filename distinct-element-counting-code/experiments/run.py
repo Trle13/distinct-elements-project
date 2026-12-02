@@ -84,7 +84,7 @@ def run_one(cfg: dict, seed: int) -> dict:
         "experiment": cfg["experiment"], "config_id": config_id(cfg), "estimator": cfg["estimator"],
         "est_params": json.dumps(params, sort_keys=True),
         "eps": params.get("eps", ""), "delta": params.get("delta", ""),
-        "thresh_scale": params.get("thresh_scale", 1.0), "stream": cfg["stream"],
+        "thresh_scale": _thresh_scale(cfg["estimator"], params), "stream": cfg["stream"],
         "stream_params": json.dumps(cfg["stream_params"], sort_keys=True), "m": cfg["m"],
         "stream_seed": cfg["stream_seed"], "seed": seed, "true_count": true_count,
         "estimate": "" if failed else e, "rel_error": "" if failed else abs(e - true_count) / true_count,
@@ -93,6 +93,13 @@ def run_one(cfg: dict, seed: int) -> dict:
         "memory_budget_bytes": "" if memory_budget is None else memory_budget,
         "ns_per_item": round(ns, 1), "stats_json": json.dumps(st, sort_keys=True),
     }
+
+
+def _thresh_scale(estimator, params):
+    """Threshold scale c, recorded only for CVM runs whose threshold comes from (eps, delta)."""
+    if estimator != "cvm" or params.get("thresh") is not None:
+        return ""
+    return params.get("thresh_scale", 1.0)
 
 
 def _work(args):
