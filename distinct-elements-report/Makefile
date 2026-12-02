@@ -1,16 +1,12 @@
 MAIN := main
-FINAL := final
 BUILD := build
 LATEXMK := latexmk
 LATEXMK_FLAGS := -pdf -interaction=nonstopmode -halt-on-error -file-line-error -outdir=$(BUILD)
 
-.PHONY: pdf draft final watch doctor clean
+.PHONY: pdf draft watch doctor clean
 
 pdf draft:
 	$(LATEXMK) $(LATEXMK_FLAGS) $(MAIN).tex
-
-final:
-	$(LATEXMK) $(LATEXMK_FLAGS) $(FINAL).tex
 
 watch:
 	$(LATEXMK) -pvc $(LATEXMK_FLAGS) $(MAIN).tex
@@ -27,4 +23,3 @@ doctor:
 
 clean:
 	$(LATEXMK) -C -outdir=$(BUILD) $(MAIN).tex
-	$(LATEXMK) -C -outdir=$(BUILD) $(FINAL).tex

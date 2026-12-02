@@ -16,11 +16,10 @@ make report
 ```
 
 `make doctor` checks the LaTeX commands, required packages, and VGU logo. The
-draft PDF is written to `build/main.pdf`.
+PDF is written to `build/main.pdf`.
 
 Do not compile an individual file under `sections/`. The root document is
-always `main.tex` for the editable draft and `final.tex` for the placeholder-free
-layout check.
+always `main.tex`.
 
 ## GitHub Codespaces
 
@@ -119,22 +118,17 @@ latexmk -pdf \
   main.tex
 ```
 
-Replace `main.tex` with `final.tex` to check the layout without placeholder
-boxes.
-
 ## Build targets
 
 | Command | Purpose | Output |
 | --- | --- | --- |
 | `make doctor` | Check commands, packages, and required assets | Terminal status |
-| `make report` | Build the editable draft with placeholder boxes | `distinct-elements-report/build/main.pdf` |
-| `make report-final` | Build with placeholder boxes suppressed | `distinct-elements-report/build/final.pdf` |
-| `make watch-report` | Rebuild the draft whenever a source file changes | `distinct-elements-report/build/main.pdf` |
+| `make report` | Build the report, showing a placeholder box for each unfinished section | `distinct-elements-report/build/main.pdf` |
+| `make watch-report` | Rebuild the report whenever a source file changes | `distinct-elements-report/build/main.pdf` |
 | `make clean-report` | Remove generated LaTeX files | `distinct-elements-report/build/` contents |
 
-Suppressing placeholders does not make an incomplete section complete. Replace
-each placeholder with reviewed content before using final-mode output for a
-submission.
+The report is ready to submit when no placeholder boxes remain: replace each
+one with reviewed content.
 
 Generated files stay under `build/` and are excluded from Git. Teammates should
 commit LaTeX sources, references, and reviewed figures or tables, not local PDF
@@ -164,8 +158,8 @@ no `/mnt/c` or parent-workspace path is used.
 
 ## Draft workflow
 
-`metadata.tex` selects draft mode unless `final.tex` defines
-`\ReportFinalBuild`. In source files, `\ReportPlaceholder` records:
+In source files, `\ReportPlaceholder` marks an unfinished part of the report
+and records:
 
 - the responsible work package or team;
 - the content that must be written; and
