@@ -5,10 +5,10 @@
 \label{sec:problem}
 
 Counting distinct objects is a fundamental problem in the data-streaming
-model. Given a stream, the task is to estimate how many different objects
-have appeared without storing the entire stream. This problem is commonly
-called the distinct-elements problem or the \(F_0\)-estimation problem
-\citep{chakraborty2023distinct}.
+model. Given a stream that is read once, in order, the task is to estimate
+how many different objects have appeared without storing the entire stream.
+This problem is commonly called the distinct-elements problem or the
+\(F_0\)-estimation problem \citep{chakraborty2023distinct}.
 
 Following the formulation of \citet{chakraborty2023distinct}, let
 \(
@@ -34,27 +34,42 @@ estimate \(\widehat F_0\) such that
   \ge 1-\delta.
   \label{eq:objective}
 \end{equation}
+An output satisfying \cref{eq:objective} is called an
+\((\varepsilon,\delta)\)-approximation of \(\Fzero\). The estimator studied
+below may also return the failure symbol \(\bot\); such an output does not
+satisfy the event in \cref{eq:objective} and therefore counts against the
+failure probability \(\delta\).
+
 All probabilities and expectations below are taken over the estimator's
-random choices. The stream is fixed and may have arbitrary order and
-repetitions. We write \(\log_2\) for the base-two logarithm and \(\ln\) for
-the natural logarithm; exponential functions are written as \(\exp(\cdot)\).
+random choices. The stream is fixed in advance and may have arbitrary order
+and repetitions. We write \(\log_2\) for the base-two logarithm and \(\ln\)
+for the natural logarithm; exponential functions are written as
+\(\exp(\cdot)\).
 
 \subsection{A simple sampling estimator}
 \label{sec:estimator}
 
-The paper observes that existing space-efficient estimators are difficult to
-present at the undergraduate-textbook level because their descriptions and
-analyses rely on concepts such as pairwise independence and universal hash
-functions. It therefore introduces a simple sampling-based estimator whose
-analysis requires only basic probability and tail bounds
+Space-efficient estimators for \(\Fzero\) have long been known. However,
+\citet{chakraborty2023distinct} point out that their descriptions and
+analyses depend on tools such as pairwise independence and universal
+hashing, which places them outside a typical undergraduate course. The
+authors therefore propose a sampling-based estimator whose analysis needs
+only basic probability and a Chernoff tail bound. The estimator is often
+called the CVM algorithm, after its authors. The paper first appeared at
+ESA~2022; we follow its revised arXiv version~2, which corrects an error in
+the proof of one supporting claim, along with several smaller errors, and
+leaves the algorithm and the main theorem unchanged
 \citep{chakraborty2023distinct}.
 
-The estimator maintains a sample set \(\Sample\) and a current sampling rate
-\(p\). On each arrival, it removes any stored copy of that item and resamples
-the arriving item with probability \(p\). Whenever the sample reaches a
-threshold, the algorithm halves both the sample and \(p\); after the stream
-ends, it returns the scaled sample size \(|\Sample|/p\). Following
-\citet{chakraborty2023distinct}, define the threshold by
+The estimator maintains a sample set \(\Sample\) and a current sampling
+probability \(p\), initially \(1\). When an item arrives, the estimator first
+removes any stored copy of that item and then inserts the item with
+probability \(p\). Consequently, whether an item is in the sample depends only
+on its most recent occurrence. Whenever the sample reaches a threshold
+\(\thresh\), the estimator discards each sampled item independently with
+probability \(1/2\) and halves \(p\); if no item is discarded, it stops and
+returns \(\bot\). After the stream ends, it returns the scaled sample size
+\(|\Sample|/p\). Following \citet{chakraborty2023distinct}, the threshold is
 \begin{equation}
   \thresh
   =\left\lceil
@@ -63,7 +78,9 @@ ends, it returns the scaled sample size \(|\Sample|/p\). Following
   \right\rceil.
   \label{eq:threshold}
 \end{equation}
-The complete estimator is stated in \cref{alg:estimator}.
+The threshold depends on the stream length \(m\), so the estimator must know
+\(m\) before the stream starts. The complete estimator is stated in
+\cref{alg:estimator}.
 
 \begin{algorithmbox}{alg:estimator}{\(\Fzero\)-Estimator with early failure}
 \alginput{Stream \(\Stream=\langle a_1,\ldots,a_m\rangle\), accuracy \(\varepsilon\), failure parameter \(\delta\).}
@@ -90,30 +107,63 @@ For every data stream \(\Stream\) and all \(0<\varepsilon,\delta<1\),
     \left(\log_2 m+\log_2\frac{1}{\delta}\right)
   \right)
 \]
-bits of space.
+space.
 \end{theorem}
 
-\subsection{Objective, midterm scope, and report structure}
+Space is measured in bits: the sample never holds more than \(\thresh\)
+items, and each item of \([n]\) takes \(\lceil\log_2 n\rceil\) bits
+(\cref{sec:space}). The space does not depend on \(\Fzero\), whereas an exact
+hash-set counter stores all \(\Fzero\) distinct items. The paper states no
+bound on running time.
+
+\subsection{Objectives, contributions, and report structure}
 \label{sec:objectives}
 
 The objective of this work is to replicate the target paper in two
-complementary ways. First, we reconstruct in our own words the correctness,
-space, and time analysis of the estimator. Second, we implement the estimator
-and evaluate its empirical accuracy, resource use, and update time against an
-exact counter and approximate baselines. These tasks follow the Project~9
-brief, which requires an implementation with unit tests, a self-contained
-proof, and a first empirical accuracy study for the midterm checkpoint
+complementary ways. First, we reconstruct the analysis of the estimator in
+our own words. Second, we implement the estimator and evaluate its empirical
+accuracy, space, and update time against an exact counter and approximate
+baselines. These tasks follow the Project~9 brief, which requires an
+implementation with unit tests, a self-contained proof, and a first empirical
+accuracy study for the midterm checkpoint
 \citep{advancedAlgorithmsProjects2026}.
 
 This report documents midterm progress rather than the completed final
-project. Consequently, work that has not yet been verified is explicitly
-marked as a placeholder, and planned large-scale experiments and extensions
-are deferred to the final-version plan in \cref{sec:final-plan}.
+project. Its contributions at this checkpoint are as follows.
+\begin{itemize}
+  \item \textbf{Proof of \Cref{thm:main}.} We give a complete, self-contained
+    proof of the space bound and of correctness. The correctness proof bounds
+    the three ways the estimator can fail, namely returning \(\bot\), ending
+    with too small a sampling probability, and returning an inaccurate
+    estimate at an acceptable probability, and shows that together they occur
+    with probability at most \(5\delta/8<\delta\). It relates the adaptive
+    sampling probability to fixed-level binomial counts through an explicit
+    coupling argument.
+  \item \textbf{Running time.} Going beyond the paper, we prove with a
+    potential function that the expected amortized update time is \(O(1)\)
+    per stream item, so a pass over the stream takes expected \(O(m)\) time.
+  \item \textbf{Baselines.} We describe and analyze three comparison methods
+    (an exact hash-set counter, HyperLogLog, and K-Minimum Values); all three
+    are implemented and pass their unit tests.
+  \item \textbf{Experimental design.} We specify five experiments that test
+    the accuracy, space, and time claims of \cref{thm:main}, measure how
+    conservative the threshold \(\thresh\) is, test robustness to stream
+    order, compare the estimator with the baselines, and repeat the study on
+    real streams.
+\end{itemize}
+% UPDATE: revise the next sentence once Sections 3.1 and 6 are complete.
+Work that has not yet been verified, namely the documentation of the target
+implementation and the experimental results, is explicitly marked as a
+placeholder, and the planned large-scale experiments and extensions are
+deferred to the final-version plan in \cref{sec:final-plan}.
 
-The remainder of the report is organized as follows.
-\Cref{sec:theory} gives the written proof of the space, time, and correctness
-bounds. \Cref{sec:implementation} describes the Python implementation of the
-target estimator and the comparison baselines. \Cref{sec:methodology}
-specifies the experimental design, and \cref{sec:results} reports and discusses
-the verified results. Finally, \cref{sec:conclusion} summarizes the midterm
-checkpoint and records the plan for the final version.
+The remainder of the report is organized as follows. \Cref{sec:theory}
+proves the space, time, and correctness bounds. \Cref{sec:implementation}
+describes the Python implementation of the target estimator and the
+comparison baselines. \Cref{sec:methodology} specifies the experimental
+design, and \cref{sec:results} reports and discusses the results.
+\Cref{sec:conclusion} summarizes the midterm checkpoint and records the plan
+for the final version. The appendices give supplementary probability
+calculations used in the proof
+(\cref{app:fixed-p-unbiased,app:small-p-problems}) and the details of the
+experimental setup (Appendix~B).

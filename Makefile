@@ -3,7 +3,7 @@ PYTHON := $(VENV)/bin/python
 EXPERIMENT_DIR := distinct-element-counting-code
 REPORT_DIR := distinct-elements-report
 
-.PHONY: setup test experiments analyze replay doctor report report-final watch-report clean-report
+.PHONY: setup test experiments analyze replay doctor report watch-report clean-report
 
 setup:
 	python3 -m venv $(VENV)
@@ -27,9 +27,6 @@ doctor:
 
 report:
 	$(MAKE) -C $(REPORT_DIR) pdf
-
-report-final:
-	$(MAKE) -C $(REPORT_DIR) final
 
 watch-report:
 	$(MAKE) -C $(REPORT_DIR) watch

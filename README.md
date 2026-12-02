@@ -145,7 +145,6 @@ Run these commands from the repository root:
 | `make replay` | Run the live synthetic-stream demonstration |
 | `make doctor` | Check the report's LaTeX toolchain and required assets |
 | `make report` | Build the draft report at `distinct-elements-report/build/main.pdf` |
-| `make report-final` | Build the placeholder-free layout at `distinct-elements-report/build/final.pdf` |
 | `make clean-report` | Remove generated LaTeX build files |
 
 To run only selected experiments, activate `.venv` and run from the experiment
