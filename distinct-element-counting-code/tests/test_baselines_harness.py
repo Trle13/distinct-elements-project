@@ -54,7 +54,7 @@ def test_cvm_fixed_threshold_overrides_eps_delta():
 
 def test_e3_configuration_counts():
     assert len(configs.e3a()) == 90
-    assert len(configs.e3b()) == 36
+    assert len(configs.e3b()) == 33
     assert len(configs.e5_baselines()) == 8
 
 
@@ -65,8 +65,11 @@ def test_budgeted_configs_fit_their_budget(c):
 
 
 def test_e3b_settings_match_report_table():
-    ks = {(c["est_params"]["eps"], c["est_params"].get("delta"), c["estimator"], c["est_params"]["setting"]):
-          c["est_params"].get("b", c["est_params"].get("k")) for c in configs.e3b()}
+    ks = {}
+    for c in configs.e3b():
+        p = c["est_params"]
+        for e in p.get("eps_targets", [p.get("eps")]):
+            ks[(e, p.get("delta"), c["estimator"], p["setting"])] = p.get("b", p.get("k"))
     assert ks[(0.2, 0.01, "kmv", "chebyshev")] == 2502
     assert ks[(0.5, 0.1, "kmv", "chebyshev")] == 42
     assert ks[(0.3, None, "kmv", "rse")] == 14
@@ -77,8 +80,38 @@ def test_e3b_settings_match_report_table():
 def test_e3b_has_no_duplicate_runs():
     ids = [config_id(c) for c in configs.e3b()]
     assert len(ids) == len(set(ids))
+    # compare what actually runs, not the labels: no two configs with the same effective setting
+    effective = [(c["estimator"], c["stream"], c["est_params"].get("b"), c["est_params"].get("k"))
+                 for c in configs.e3b()]
+    assert len(effective) == len(set(effective))
     rse = [c for c in configs.e3b() if c["est_params"]["setting"] == "rse"]
-    assert all("delta" not in c["est_params"] for c in rse)
+    assert all("delta" not in c["est_params"] and "eps" not in c["est_params"] for c in rse)
+    hll = {tuple(c["est_params"]["eps_targets"]) for c in rse if c["estimator"] == "hll"}
+    assert hll == {(0.2,), (0.3, 0.5)}
+
+
+def test_sketch_sizes_use_exact_arithmetic():
+    from estimators.sketches import hll_b_for_rse, kmv_k_chebyshev, kmv_k_for_rse
+    assert kmv_k_chebyshev(0.5, 0.1) == 42          # 2 + 1/(0.025) exactly, not 43
+    assert kmv_k_chebyshev(0.1, 0.05) == 2002
+    assert kmv_k_for_rse(0.1) == 102
+    assert kmv_k_for_rse(0.5) == 6
+    assert hll_b_for_rse(0.52) == 4                 # 1.04/sqrt(16) = 0.26 <= 0.52
+    assert hll_b_for_rse(0.26) == 4                 # boundary: exactly 0.26
+
+
+def test_thresh_scale_only_recorded_for_scaled_cvm():
+    from experiments.run import _thresh_scale
+    assert _thresh_scale("cvm", {"eps": 0.2, "delta": 0.1}) == 1.0
+    assert _thresh_scale("cvm", {"eps": 0.2, "delta": 0.1, "thresh_scale": 0.5}) == 0.5
+    assert _thresh_scale("cvm", {"thresh": 64}) == ""
+    assert _thresh_scale("hll", {"b": 10}) == ""
+    assert _thresh_scale("kmv", {"k": 128}) == ""
+
+
+def test_cvm_rejects_thresh_with_thresh_scale():
+    with pytest.raises(ValueError):
+        CVM(thresh=64, thresh_scale=0.5)
 
 
 @pytest.mark.parametrize("estimator,params", [("hll", {"b": 10}), ("kmv", {"k": 128})])

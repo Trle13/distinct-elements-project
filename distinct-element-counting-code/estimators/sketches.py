@@ -6,6 +6,7 @@ The algorithm seed is the hash seed, so a run is deterministic and its only
 randomness is the choice of hash function.
 """
 import math
+from fractions import Fraction
 
 from wp4_baselines.baselines import KMV as _KMV
 from wp4_baselines.baselines import HyperLogLog as _HLL
@@ -15,19 +16,32 @@ from .base import Estimator, ITEM_BYTES
 HLL_REGISTER_BITS = 6  # a 64-bit hash with b >= 4 needs ranks up to 61: 6 bits per register
 
 
+def _exact(x: float) -> Fraction:
+    """The decimal value as written (0.3 -> 3/10), so float rounding cannot shift a ceiling."""
+    return Fraction(repr(x))
+
+
+def _ceil(x: Fraction) -> int:
+    return -(-x.numerator // x.denominator)
+
+
 def hll_b_for_rse(eps: float) -> int:
     """Smallest b with nominal RSE 1.04/sqrt(2^b) <= eps (report, Section 4)."""
-    return max(4, math.ceil(math.log2(1.04 ** 2 / eps ** 2)))
+    target = Fraction(104, 100) ** 2 / _exact(eps) ** 2     # need 2^b >= target
+    b = 4
+    while 2 ** b < target:
+        b += 1
+    return b
 
 
 def kmv_k_for_rse(eps: float) -> int:
     """Smallest k with RSE bound 1/sqrt(k-2) <= eps."""
-    return math.ceil(2 + 1 / eps ** 2)
+    return _ceil(2 + 1 / _exact(eps) ** 2)
 
 
 def kmv_k_chebyshev(eps: float, delta: float) -> int:
     """Smallest k for which Chebyshev gives an (eps, delta)-approximation in the ideal model."""
-    return math.ceil(2 + 1 / (eps ** 2 * delta))
+    return _ceil(2 + 1 / (_exact(eps) ** 2 * _exact(delta)))
 
 
 class HyperLogLog(Estimator):
