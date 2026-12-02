@@ -1,36 +1,77 @@
 \section{Conclusion and plan for the final version}
 \label{sec:conclusion}
 
-\subsection{Midterm conclusion}
+This section summarises the midterm checkpoint in three categories, the
+theoretical proof, the code implementation and the experiments, first for
+the completed work (\cref{sec:completed-work}) and then for the work planned
+for the final version (\cref{sec:final-plan}).
 
-We reconstructed the corrected CVM estimator and its space and approximation
-analysis, and added an expected-amortised-time argument under the stated
-constant-time set-operation model. The current reference implementation
-and the exact, HyperLogLog, and KMV baselines pass their repository tests.
+\subsection{Completed work}
+\label{sec:completed-work}
 
-Across 36,000 E1 runs, the unmodified estimator produced no explicit failure,
-target-error violation, or sample-bound violation; its largest observed
-relative error was 0.276 times the configured \(\varepsilon\). This is
-consistent with the theorem on the tested streams but is not evidence that
-the adaptive estimator is unbiased and does not prove a universal guarantee.
-The E2 data show substantial threshold slack on this grid, while E4 confirms
-that different orders may have different empirical CVM outcomes even though
-the theorem applies to every fixed order separately.
+\subsubsection{Theoretical proof}
 
-The capacity-matched comparison (E3a) is complete: 180,000 runs at ten
-budgets from 64 bytes to 32~KiB. HyperLogLog reached every tested
-\((\varepsilon,\delta)\) target on all three streams with 5 to 21 times less
-logical state than the paper estimator, consistent with its 6-bit registers
-against 64-bit sampled identifiers. At equal capacity, KMV and the paper
-estimator had similar errors; charged the duplicated state of its current
-implementation, KMV needed as much state as the paper estimator for four
-targets and twice as much for two. The paper estimator returned \(\bot\)
-only at the smallest budget (\(\thresh = 8\)), in about 5\% of runs. Its
-advantage is therefore not memory but a proved \((\varepsilon,\delta)\)
-guarantee with an elementary analysis; whether the baselines' usual
-standard-error settings deliver the same failure rate is the question of
-E3b, which has not yet run.
+We reconstructed the analysis of the corrected CVM estimator in our own words
+and proved \cref{thm:main} in full (\cref{sec:theory}): the sample never holds
+more than \(\thresh\) items, and the estimator fails with probability at most
+\(5\delta/8 < \delta\). Compared with the paper, the proof makes the
+following assumptions and steps explicit, or adds to them:
+\begin{itemize}
+  \item \textbf{Running time.} The paper states no bound on running time.
+    Assuming constant-time set operations, we proved with a potential
+    function that the expected amortised update time is \(O(1)\) per item
+    (\cref{sec:time}).
+  \item \textbf{Space.} The space bound also accounts for the bits of the
+    sampling level and the bookkeeping, not only the sample payload
+    (\cref{sec:space}).
+  \item \textbf{Early stopping.} An execution that returns \(\bot\) has no
+    terminal state. We removed this obstacle by coupling the estimator with a
+    relaxed version that never stops, so the two agree on every run that
+    does not fail.
+  \item \textbf{Adaptive sampling probability.} The final \(p\) depends on the
+    sample it produces, so the sample cannot be treated as an ordinary
+    fixed-\(p\) sample. An explicit pathwise coupling relates the adaptive
+    sample to fixed-level binomial counts, and we state where conditioning
+    on the adaptive level would be invalid.
+  \item \textbf{Failure budget.} The failure probability is split into three
+    events with separate bounds: returning \(\bot\) (\(\delta/8\)), ending
+    with too small a sampling probability (\(\delta/4\)), and an inaccurate
+    estimate at an acceptable level (\(\delta/4\)). When
+    \(\Fzero < \thresh\), the output is exact.
+\end{itemize}
 
-Legacy timing rows lack complete machine and release metadata, so we report no
-timing conclusion. These boundaries keep the conclusions aligned with the
-evidence currently preserved in the repository.
+\subsubsection{Code implementation}
+
+We implemented CVM following Algorithm~1 of the corrected paper, the exact
+hash-set counter that serves as the accuracy oracle, and two baseline
+estimators, HyperLogLog and K-Minimum Values (KMV). All four share one
+estimator interface, so the experiment harness runs any of them without
+special cases. The harness holds each stream fixed, varies only the
+estimator's seed, and records one resumable row per run
+(\cref{sec:estimators-workloads}).
+
+\subsubsection{Experiments}
+
+Four of the planned experiment settings are complete: 143 configurations and
+286,000 runs on synthetic streams, each configuration with 2,000 seeds
+(\cref{sec:results}).
+\begin{itemize}
+  \item \textbf{E1, accuracy} (18 configurations, 36,000 runs). At its
+    theorem threshold CVM never failed; its worst error was \(0.28\) of
+    \(\varepsilon\), and the sample never exceeded \(\thresh\).
+  \item \textbf{E2, threshold conservatism} (27 configurations, 54,000
+    runs). The threshold could be reduced 32-fold before the failure rate
+    exceeded \(\delta = 0.1\). Every failure was an inaccurate estimate:
+    \(\bot\) and too many halvings never occurred.
+  \item \textbf{E3a, capacity-matched comparison} (90 configurations,
+    180,000 runs). HyperLogLog reached every tested target with 5 to 21
+    times less logical state than CVM. At equal capacity KMV was more
+    accurate than CVM, needing as much state for two targets and half as
+    much for four.
+  \item \textbf{E4, stream order for CVM} (8 configurations, 16,000 runs).
+    Reordering the stream had no detectable effect on the error distribution.
+\end{itemize}
+These observations are consistent with \cref{thm:main} on the tested streams
+but cannot establish it for every stream. CVM's advantage is therefore not
+memory but a proved \((\varepsilon,\delta)\) guarantee with an elementary
+analysis.

@@ -58,17 +58,15 @@ stream seed 0, \(m = 100{,}000\)).}
 \toprule
 Stream & Details \\
 \midrule
-S1 uniform & Each draw is uniform on \(\{1,\dots,10^5\}\). About \(1/e\) of
+S1 uniform & Each draw is uniform on \([n]\), \(n = 10^5\). About \(1/e\) of
   the values are never drawn, so
   \(\Fzero \approx (1 - 1/e)\cdot 10^5 \approx 63{,}212\); this stream has
   63,249. \\
-S2 all-distinct & A random permutation of \(1,\dots,m\), so \(\Fzero = m\). \\
-S3 Zipf & Draws from \(\{1,\dots,10^6\}\) with \(\Pr[k] \propto k^{-1.1}\);
+S2 all-distinct & A random permutation of \([m]\), so \(\Fzero = m\). \\
+S3 Zipf & Draws from \([n]\), \(n = 10^6\), with \(\Pr[k] \propto k^{-1.1}\);
   the probabilities are built explicitly because NumPy's Zipf sampler has no
   upper bound. Value 1 occurs 12,580 times; 18,943 values occur once. \\
-S4 heavy repeats & Independent draws from 300 possible values; stream seed 0
-  realizes all 300, so \(\Fzero = 300 < \thresh\). Used only in unit tests. \\
-S5 reordered & The items of S3 in four orders: \emph{random} (shuffled),
+S4 reordered & The items of S3 in four orders: \emph{random} (shuffled),
   \emph{sorted} (ascending), \emph{bursts} (all copies of a value adjacent,
   values in random order), \emph{new items last} (most frequent values first,
   values occurring once at the end). \(\Fzero\) is unchanged. \\
@@ -125,10 +123,10 @@ E1 & S1--S3; \(\varepsilon \in \{0.2, 0.3, 0.5\}\);
   \(\delta \in \{0.01, 0.1\}\); \(c = 1\) & 18 & 36,000 \\
 E2 & S1--S3; \(\varepsilon = 0.2\); \(\delta = 0.1\);
   \(c \in \{2^0, \dots, 2^{-8}\}\) & 27 & 54,000 \\
-E4 & S5 in 4 orders; \(\varepsilon = 0.2\); \(\delta = 0.1\);
+E4 & S4 in 4 orders; \(\varepsilon = 0.2\); \(\delta = 0.1\);
   \(c \in \{1, 1/16\}\) & 8 & 16,000 \\
 \midrule
-E3a & S1--S3; paper estimator, HyperLogLog, KMV;
+E3a & S1--S3; CVM, HyperLogLog, KMV;
   \(B \in \{2^6, \dots, 2^{15}\}\) bytes & 90 & 180,000 \\
 \midrule
 Total (completed) & & 143 & 286,000 \\
@@ -138,7 +136,7 @@ E1 (\(m\)-sweep; planned) & S2; \(m \in \{10^4, 10^5, 10^6\}\);
 E3b & S1--S3; HyperLogLog and KMV at nominal RSE, KMV at the Chebyshev
   setting; \(\varepsilon\) and \(\delta\) of E1 (each distinct RSE
   setting once) & 33 & 66,000 \\
-E4 (baselines) & S5 in 4 orders; HyperLogLog and KMV at \(B = 1\)~KiB & 8 &
+E4 (baselines) & S4 in 4 orders; HyperLogLog and KMV at \(B = 1\)~KiB & 8 &
   16,000 \\
 \midrule
 Total (planned) & & 44 & 82,600 \\
@@ -150,10 +148,9 @@ Total (planned) & & 44 & 82,600 \\
 \centering\small
 \caption{E3 settings. Top: E3a nominal retained-payload budgets, with the
 large-register HLL approximation and the KMV RSE bound. HyperLogLog uses
-\(3B/4\) packed bytes; the delivered KMV representation uses at least \(2B\)
-logical bytes because each hash occurs in a heap and a set. Bottom: E3b
-settings with current logical memory in bytes in parentheses; the paper
-estimator uses \(\thresh\) of \cref{tab:tau}. The RSE settings depend only on
+\(3B/4\) packed bytes and KMV \(B\). Bottom: E3b settings with logical
+memory in bytes in parentheses; CVM uses
+\(\thresh\) of \cref{tab:tau}. The RSE settings depend only on
 \(\varepsilon\) and run once for both values of \(\delta\); HyperLogLog has
 \(r = 16\) for both \(\varepsilon = 0.3\) and \(0.5\), so that setting runs
 once and is compared with both targets.}
@@ -179,15 +176,15 @@ once and is compared with both targets.}
 \medskip
 \begin{tabular}{@{}llrrrr@{}}
 \toprule
-\(\varepsilon\) & \(\delta\) & HLL \(r\) & KMV \(k\) & KMV \(k\) & Paper \\
+\(\varepsilon\) & \(\delta\) & HLL \(r\) & KMV \(k\) & KMV \(k\) & CVM (target) \\
  & & (RSE) & (RSE) & (Cheb.) & \(8\thresh\) \\
 \midrule
-0.2 & 0.01 & 32 (24) & 27 (432) & 2,502 (40,032) & 63,016 \\
-0.2 & 0.1  & 32 (24) & 27 (432) & 252 (4,032)    & 55,040 \\
-0.3 & 0.01 & 16 (12) & 14 (224) & 1,114 (17,824) & 28,008 \\
-0.3 & 0.1  & 16 (12) & 14 (224) & 114 (1,824)    & 24,464 \\
-0.5 & 0.01 & 16 (12) & 6 (96)   & 402 (6,432)    & 10,088 \\
-0.5 & 0.1  & 16 (12) & 6 (96)   & 42 (672)       & 8,808 \\
+0.2 & 0.01 & 32 (24) & 27 (216) & 2,502 (20,016) & 63,016 \\
+0.2 & 0.1  & 32 (24) & 27 (216) & 252 (2,016)    & 55,040 \\
+0.3 & 0.01 & 16 (12) & 14 (112) & 1,114 (8,912)  & 28,008 \\
+0.3 & 0.1  & 16 (12) & 14 (112) & 114 (912)      & 24,464 \\
+0.5 & 0.01 & 16 (12) & 6 (48)   & 402 (3,216)    & 10,088 \\
+0.5 & 0.1  & 16 (12) & 6 (48)   & 42 (336)       & 8,808 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -259,8 +256,6 @@ Check & Expected behaviour \\
 \midrule
 Space invariant & the largest sample size never exceeds \(\thresh_c\)
   (\cref{sec:space}) \\
-Exactness invariant & when \(\Fzero < \thresh\), no halving occurs and the output equals
-  \(\Fzero\) (tested on S4) \\
 Seed invariant & the same configuration and seed reproduce the same numerical
   output, failure flag, and instrumentation \\
 Halving diagnostic & compare the distribution of \(h\) with
@@ -300,7 +295,7 @@ Resumption & (configuration, seed) pairs already in the file are skipped, so
   an interrupted experiment restarts without duplicates \\
 \(\bot\) runs & recorded with the failure flag set and an empty estimate;
   never dropped \\
-Commands & \texttt{make setup} (environment), \texttt{make test} (unit tests),
+Commands & \texttt{make setup} (environment),
   \texttt{make experiments} (raw CSV files), \texttt{make analyze} (tables and
   figures) \\
 \bottomrule

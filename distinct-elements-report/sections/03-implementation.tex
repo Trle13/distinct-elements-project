@@ -1,7 +1,7 @@
 \section{Comparison baselines}
 \label{sec:baselines}
 
-We compare the estimator of \citet{chakraborty2023distinct} with three
+We compare CVM, the estimator of \citet{chakraborty2023distinct}, with three
 baselines: an exact hash-set counter, HyperLogLog (HLL)
 \citep{flajolet2007hyperloglog}, and K-Minimum Values (KMV)
 \citep{baryossef2002counting}. As in \cref{sec:problem}, let
@@ -117,7 +117,7 @@ cannot cause extra replacements since the threshold never increases. For
 \end{equation}
 so the expected total time is
 \(O\bigl(m+k\log k\,[1+\ln(\Fzero/k)]\bigr)\), and \(O(m+\Fzero\log k)\) for
-\(\Fzero<k\). The heap and membership set each hold at most \(k\) hashes, i.e.\
+\(\Fzero<k\). The sketch retains at most \(k\) hashes, i.e.\
 \(O(k)\) words or \(O(kL)\) bits for \(L\)-bit hashes.
 
 \paragraph{Correctness and accuracy.} Under independent continuous uniform
@@ -154,7 +154,7 @@ sampling-based comparator closest in spirit to \cref{alg:estimator}.
 
 \begin{table}[htbp]
 \centering\small
-\caption{Baselines compared with the paper estimator. State capacities count
+\caption{Baselines compared with CVM, the target of this study. State capacities count
 logical items, not bytes, and are not directly comparable.}
 \label{tab:baselines}
 \begin{tabular}{@{}llll@{}}
@@ -164,7 +164,7 @@ Method & Update time & State capacity & Accuracy \\
 Exact & expected \(O(1)\) & \(\Fzero\) keys & exact \\
 HLL & \(O(1)\) & \(r\) registers & RSE \(\approx1.04/\sqrt{r}\) \\
 KMV & \(O(\log k)\)\textsuperscript{*} & \(k\) hashes & RSE \(\le1/\sqrt{k-2}\) \\
-\Cref{alg:estimator} & expected amortised \(O(1)\) & \(\thresh\) keys &
+CVM (target), \cref{alg:estimator} & expected amortised \(O(1)\) & \(\thresh\) keys &
   \((\varepsilon,\delta)\) guarantee \\
 \bottomrule
 \end{tabular}
@@ -174,7 +174,7 @@ KMV & \(O(\log k)\)\textsuperscript{*} & \(k\) hashes & RSE \(\le1/\sqrt{k-2}\) 
 assumption.
 \end{table}
 
-The paper estimator uses the threshold \(\thresh\) of \cref{eq:threshold}.
+CVM uses the threshold \(\thresh\) of \cref{eq:threshold}.
 For illustration, at \(m=10^6\) and \(\varepsilon=\delta=0.05\), the nominal
 RSE settings are \(b=9\) (\(r=512\)) for HLL and \(k=402\) for KMV; the
 conservative Chebyshev setting for KMV is \(k=8002\). These are proposed
@@ -182,15 +182,3 @@ settings, not executed configurations. All methods are run on identical
 streams, recording memory, update time, relative error and empirical failure
 rate; nominal-RSE matching and high-probability matching are reported
 separately.
-
-\paragraph{Implementation status.} The baseline implementations (standard
-library only, BLAKE2b-based 64-bit hashing) reside with the other estimators:
-\path{distinct-element-counting-code/estimators/hyperloglog.py},
-\path{distinct-element-counting-code/estimators/kmv.py}, and
-\path{distinct-element-counting-code/estimators/exact.py}. Their unit tests
-are in \path{distinct-element-counting-code/tests/test_sketches.py}; they cover
-empty streams, duplicates and order invariance, known small cardinalities, the
-KMV heap invariant, and the HLL register update. HLL and KMV are registered
-directly in the experiment harness under its common estimator interface and
-memory model (\cref{sec:estimators-workloads}). Their E3a runs are complete,
-but no experimental result in \cref{sec:results} uses them yet.

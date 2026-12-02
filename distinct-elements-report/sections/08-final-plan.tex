@@ -1,19 +1,52 @@
-\subsection{Plan for the final version}
+\subsection{Future work}
 \label{sec:final-plan}
 
-Before the final version, the team will replace the reference estimator with a
-reviewed implementation and rerun the completed grids under a tagged release.
-The run manifest will record the machine, operating system,
-Python and dependency versions, command, start and finish times, and checksums
-of raw artifacts. The E1 \(m\)-sweep and complete E3a, E3b, and baseline-order
-grids will then be run after correcting KMV memory accounting. E3 results will
-separate packed algorithmic state, current logical implementation state, and
-measured Python memory.
+\subsubsection{Theoretical proof}
 
-The final evaluation will use multiple stream seeds and document any selected
-public logs before running E5. It will report uncertainty for expected-time
-measurements, retain signed error only as an empirical bias diagnostic, and
-distinguish theorem-configured CVM runs from fixed-capacity settings. An
-additional estimator or streaming extension will be included only after its
-scope, success criterion, and reproducible dataset have been fixed; otherwise
-it will be declared out of scope rather than presented as incomplete work.
+Several assumptions of the analysis are not yet addressed.
+\begin{itemize}
+  \item \textbf{The threshold.} The proof uses the paper's threshold
+    \(\thresh = \lceil 12\varepsilon^{-2}\log_2(8m/\delta)\rceil\) as given:
+    it verifies that these constants make the bounds hold, but it does not
+    derive them. The paper does not explain how the constant 12 and the
+    factor \(8m/\delta\) were chosen.
+  \item \textbf{Known stream length.} The threshold depends on \(m\), so the
+    estimator must know the stream length before the stream starts.
+  \item \textbf{Fixed stream.} The guarantee holds for a stream fixed in
+    advance; adaptively chosen streams are not covered.
+\end{itemize}
+We will independently check the failure-event breakdown used in the
+experiments (\cref{tab:events}) against the proof of correctness
+(\cref{sec:correctness}). We will also extend CVM beyond a single stream
+processed in one pass, with a sliding window or by merging the samples of
+several streams, and analyse the extended estimator's space and accuracy.
+
+\subsubsection{Code implementation}
+
+\begin{itemize}
+  \item \textbf{Additional estimator.} We will choose an one more baseline
+    estimator, which the current baseline set does not include, and add it to
+    E3 to extend the benchmark beyond our own baselines.
+  \item \textbf{Extended CVM.} We will relax the assumption that a single
+    stream is available all at once by implementing the extended estimator,
+    with either a sliding window or the merging of several streams.
+\end{itemize}
+
+\subsubsection{Experiments}
+
+\begin{itemize}
+  \item \textbf{CVM against the baselines.} We will compare CVM with the
+    baselines in more settings: the equal-target comparison E3b
+    (33 configurations), the baseline part of the order study E4
+    (8 configurations), and the added estimator.
+  \item \textbf{Extended CVM.} We will benchmark the sliding-window or merged
+    estimator against the single-stream CVM and the baselines.
+  \item \textbf{Real data.} We will run experiment E5 on real streams.
+  \item \textbf{Robustness.} We will repeat E1 on several stream seeds and at
+    different stream lengths.
+  \item \textbf{Update time.} We will rerun the experiments with a run
+    manifest that records the machine, operating system and software
+    versions, so that the measured time per item can be reported. For CVM it
+    will be compared, across thresholds and stream lengths, with the
+    expected amortised \(O(1)\) bound of \cref{sec:time}.
+\end{itemize}

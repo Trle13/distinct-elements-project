@@ -58,7 +58,9 @@ only basic probability and a Chernoff tail bound. The estimator is often
 called the CVM algorithm. That name does not appear in the original paper:
 Knuth introduced it later from the initials of Chakraborty, Vinodchandran,
 and Meel, and subsequent work adopted it for the original estimator
-\citep{knuth2023cvm,karayel2025verification}. The paper first appeared at
+\citep{knuth2023cvm,karayel2025verification}. We use the name CVM throughout;
+where it is compared with the baselines, tables mark it as the target of this
+study. The paper first appeared at
 ESA~2022; we follow its revised arXiv version~2, which corrects an error in
 the proof of one supporting claim and
 leaves the algorithm and the main theorem unchanged
@@ -127,7 +129,7 @@ complementary ways. First, we reconstruct the analysis of the estimator in
 our own words. Second, we implement the estimator and evaluate its empirical
 accuracy, space, and update time against an exact counter and approximate
 baselines. These tasks follow the Project~9 brief, which requires an
-implementation with unit tests, a self-contained proof, and a first empirical
+implementation, a self-contained proof, and a first empirical
 accuracy study for the midterm checkpoint
 \citep{advancedAlgorithmsProjects2026}.
 
@@ -145,27 +147,32 @@ project. Its contributions at this checkpoint are as follows.
   \item \textbf{Running time.} Going beyond the paper, we prove with a
     potential function that the expected amortized update time is \(O(1)\)
     per stream item, so a pass over the stream takes expected \(O(m)\) time.
-  \item \textbf{Baselines.} We describe and analyze three comparison methods
-    (an exact hash-set counter, HyperLogLog, and K-Minimum Values); all three
-    are implemented and pass their unit tests.
+  \item \textbf{Implementation and baselines.} We implement CVM and describe
+    and analyze three comparison methods (an exact hash-set counter,
+    HyperLogLog, and K-Minimum Values); all four are implemented.
   \item \textbf{Experimental design.} We specify five experiments that test
     the accuracy and space claims of \cref{thm:main}, probe this report's
     added expected-time result, measure how
     conservative the threshold \(\thresh\) is, test robustness to stream
-    order, compare the estimator with the baselines, and repeat the study on
+    order, compare CVM with the baselines, and repeat the study on
     real streams.
   \item \textbf{Completed experiments.} 286{,}000 synthetic-stream runs cover
-    accuracy (E1), threshold conservatism (E2), stream order (E4), and a
-    capacity-matched comparison with HyperLogLog and KMV (E3a). The
-    unmodified estimator had no guarantee failure; the threshold could be
-    reduced 32-fold before the failure rate exceeded \(\delta\); and
+    accuracy (E1, without the stream-length sweep), threshold conservatism
+    (E2), stream order for CVM (E4), and a capacity-matched comparison with
+    HyperLogLog and KMV (E3a). At its theorem threshold, CVM had no guarantee
+    failure in 36{,}000 runs; the threshold could be reduced 32-fold before
+    the failure rate exceeded \(\delta\); no effect of stream order on the
+    error distribution was detected; and
     HyperLogLog reached every tested target with 5 to 21 times less logical
-    state than the paper estimator.
+    state than CVM.
 \end{itemize}
 The current evidence and its limitations are reported explicitly. The
-equal-target comparison (E3b), the baseline order study, real-stream
-experiments, and replacement of the reference estimator by the team-owned
-implementation remain future work and are separated from completed results.
+following remain future work and are kept separate from the completed
+results: the equal-target comparison (E3b) and the baseline part of the order
+study (E4); the stream-length
+sweep of E1; timing results, which need complete run metadata; an
+off-the-shelf estimator; real-stream experiments (E5); and replacing the
+reference implementation with the team's reviewed implementation.
 
 The remainder of the report is organized as follows. \Cref{sec:theory}
 proves the space, time, and correctness bounds. \Cref{sec:baselines}
