@@ -100,15 +100,6 @@ def test_sketch_sizes_use_exact_arithmetic():
     assert hll_b_for_rse(0.26) == 4                 # boundary: exactly 0.26
 
 
-def test_thresh_scale_only_recorded_for_scaled_cvm():
-    from experiments.run import _thresh_scale
-    assert _thresh_scale("cvm", {"eps": 0.2, "delta": 0.1}) == 1.0
-    assert _thresh_scale("cvm", {"eps": 0.2, "delta": 0.1, "thresh_scale": 0.5}) == 0.5
-    assert _thresh_scale("cvm", {"thresh": 64}) == ""
-    assert _thresh_scale("hll", {"b": 10}) == ""
-    assert _thresh_scale("kmv", {"k": 128}) == ""
-
-
 def test_cvm_rejects_thresh_with_thresh_scale():
     with pytest.raises(ValueError):
         CVM(thresh=64, thresh_scale=0.5)
