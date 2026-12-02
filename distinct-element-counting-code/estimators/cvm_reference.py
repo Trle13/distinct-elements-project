@@ -33,11 +33,16 @@ class CVM(Estimator):
     name = "cvm"
 
     def __init__(self, seed: int = 0, eps: float = 0.1, delta: float = 0.01, m: int = 10 ** 6,
-                 thresh_scale: float = 1.0, **params):
+                 thresh_scale: float = 1.0, thresh: int | None = None, **params):
         if not math.isfinite(thresh_scale) or thresh_scale <= 0:
             raise ValueError("thresh_scale must be a positive finite number")
         self.rng = random.Random(seed)
-        self.thresh = max(2, math.ceil(thresh_scale * cvm_threshold(eps, delta, m)))
+        if thresh is not None:                 # fixed memory budget (E3a): thresh = B / 8
+            if isinstance(thresh, bool) or not isinstance(thresh, int) or thresh < 2:
+                raise ValueError("thresh must be an integer of at least 2")
+            self.thresh = thresh
+        else:
+            self.thresh = max(2, math.ceil(thresh_scale * cvm_threshold(eps, delta, m)))
         self.p = 1.0
         # dict instead of set: iteration order = insertion order, so a run is
         # reproducible from its seed even for string items (Python randomises str hashes)

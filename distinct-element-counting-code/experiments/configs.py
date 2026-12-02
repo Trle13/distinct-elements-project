@@ -1,4 +1,10 @@
-"""Experiment definitions (E1, E2, E5 run now; E3/E4 wait for WP4's baselines and the real logs)."""
+"""Experiment definitions.
+
+Harness names differ from the report: harness E5 (stream order) is report E4, and
+E5_BASELINES is its HyperLogLog/KMV part. E3A/E3B are report E3; real logs are not yet added.
+"""
+from estimators.sketches import hll_b_for_rse, kmv_k_chebyshev, kmv_k_for_rse
+
 M = 10 ** 5
 SEEDS = 2000
 STREAMS = {  # name -> (kind, params)
@@ -34,3 +40,41 @@ def e5():
              "stream": "reordered", "stream_params": {"base": "zipf", "s": 1.1, "n_values": 10 * M, "order": o},
              "m": M, "stream_seed": 0, "n_seeds": SEEDS}
             for c in (1, 1 / 16) for o in E5_ORDERS]
+
+
+E3_BUDGETS = [2 ** j for j in range(6, 16)]     # 64 B .. 32 KiB
+
+
+def e3a():
+    """E3a: equal memory.  CVM thresh = B/8, HLL r = B (6-bit registers, 3B/4 bytes), KMV k = B/8."""
+    def params(est, b):
+        return {"cvm": {"thresh": b // 8}, "hll": {"b": b.bit_length() - 1}, "kmv": {"k": b // 8}}[est]
+    return [{"experiment": "E3a", "estimator": est, "est_params": params(est, b), "memory_budget_bytes": b,
+             "stream": kind, "stream_params": sp, "m": M, "stream_seed": 0, "n_seeds": SEEDS}
+            for kind, sp in STREAMS.values() for b in E3_BUDGETS for est in ("cvm", "hll", "kmv")]
+
+
+def e3b():
+    """E3b: equal target.  Baselines set from the Section 4 formulas for the E1 (eps, delta) grid;
+    the CVM runs for the same targets are those of E1."""
+    out = []
+    for kind, sp in STREAMS.values():
+        for e in (0.2, 0.3, 0.5):
+            for d in (0.01, 0.1):
+                for est, setting, p in (("hll", "rse", {"b": hll_b_for_rse(e)}),
+                                        ("kmv", "rse", {"k": kmv_k_for_rse(e)}),
+                                        ("kmv", "chebyshev", {"k": kmv_k_chebyshev(e, d)})):
+                    out.append({"experiment": "E3b", "estimator": est,
+                                "est_params": {"eps": e, "delta": d, "setting": setting, **p},
+                                "stream": kind, "stream_params": sp, "m": M, "stream_seed": 0,
+                                "n_seeds": SEEDS})
+    return out
+
+
+def e5_baselines():
+    """Report E4 for the baselines: S3's items in 4 orders, HLL and KMV at B = 1 KiB.
+    Their final state depends only on the set of hashes, so estimates must match across orders."""
+    return [{"experiment": "E5b", "estimator": est, "est_params": p, "memory_budget_bytes": 1024,
+             "stream": "reordered", "stream_params": {"base": "zipf", "s": 1.1, "n_values": 10 * M, "order": o},
+             "m": M, "stream_seed": 0, "n_seeds": SEEDS}
+            for est, p in (("hll", {"b": 10}), ("kmv", {"k": 128})) for o in E5_ORDERS]
