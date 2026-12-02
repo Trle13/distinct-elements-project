@@ -134,10 +134,8 @@ baseline from the formulas of \cref{sec:baselines} for the six
 \((\varepsilon,\delta)\) pairs of E1: HyperLogLog and KMV at nominal relative
 standard error \(\varepsilon\), and KMV also at the Chebyshev setting that
 guarantees \((\varepsilon,\delta)\); the paper estimator's runs are those of
-E1. The standard-error settings depend only on \(\varepsilon\), so each
-distinct setting runs once and its failure rate is compared with both values
-of \(\delta\) (and, for HyperLogLog at \(r = 16\), with both
-\(\varepsilon = 0.3\) and \(0.5\)). E3b therefore tests whether matching the standard error, as is usual for
+E1. The standard-error settings depend only on \(\varepsilon\), so each runs
+once and its failure rate is compared with both values of \(\delta\). E3b therefore tests whether matching the standard error, as is usual for
 sketches, gives the same failure rate as the \((\varepsilon,\delta)\)
 guarantee. We do not compare the estimators at their default settings,
 because each default uses a different amount of memory, so differences in
@@ -147,7 +145,7 @@ for HyperLogLog and KMV at \(B = 1\)~KiB. Each configuration runs with
 probability is about \(3.8/n = 0.0019\), below both values of \(\delta\).
 \Cref{tab:setup} summarises the setup; the thresholds are listed in
 \cref{tab:tau,tab:tauc}, the E3 settings in \cref{tab:e3-params}, and the 53
-configurations already run (106,000 runs) and the 131 still to run in
+configurations already run (106,000 runs) and the 134 still to run in
 \cref{tab:configs}.
 
 \begin{table}[htbp]
@@ -261,8 +259,8 @@ register and a membership set beside the KMV heap.
   fonttitle=\normalsize, coltitle=white, colbacktitle=reportblue]
 \small
 \begin{enumerate}[leftmargin=1.5em, itemsep=2pt, topsep=0pt]
-  \item Run E3a, E3b and the baseline part of E4 (131 configurations,
-    262,000 runs; \cref{tab:configs}); the WP4 HyperLogLog and KMV are
+  \item Run E3a, E3b and the baseline part of E4 (134 configurations,
+    268,000 runs; \cref{tab:configs}); the WP4 HyperLogLog and KMV are
     already registered in the harness and tested.
   \item Extend the analysis to the new runs: error against logical memory for
     E3a (HyperLogLog at its actual \(3B/4\) bytes, \(\bot\) rate of the
