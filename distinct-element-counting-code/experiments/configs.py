@@ -56,18 +56,18 @@ def e3a():
 
 def e3b():
     """E3b: equal target.  Baselines set from the Section 4 formulas for the E1 (eps, delta) grid;
-    the CVM runs for the same targets are those of E1."""
+    the CVM runs for the same targets are those of E1.  The RSE settings depend only on eps,
+    so they run once per eps and their failure rate is compared with both deltas."""
     out = []
     for kind, sp in STREAMS.values():
         for e in (0.2, 0.3, 0.5):
-            for d in (0.01, 0.1):
-                for est, setting, p in (("hll", "rse", {"b": hll_b_for_rse(e)}),
-                                        ("kmv", "rse", {"k": kmv_k_for_rse(e)}),
-                                        ("kmv", "chebyshev", {"k": kmv_k_chebyshev(e, d)})):
-                    out.append({"experiment": "E3b", "estimator": est,
-                                "est_params": {"eps": e, "delta": d, "setting": setting, **p},
-                                "stream": kind, "stream_params": sp, "m": M, "stream_seed": 0,
-                                "n_seeds": SEEDS})
+            settings = [("hll", {"setting": "rse", "b": hll_b_for_rse(e)}),
+                        ("kmv", {"setting": "rse", "k": kmv_k_for_rse(e)})]
+            settings += [("kmv", {"delta": d, "setting": "chebyshev", "k": kmv_k_chebyshev(e, d)})
+                         for d in (0.01, 0.1)]
+            out += [{"experiment": "E3b", "estimator": est, "est_params": {"eps": e, **p},
+                     "stream": kind, "stream_params": sp, "m": M, "stream_seed": 0, "n_seeds": SEEDS}
+                    for est, p in settings]
     return out
 
 

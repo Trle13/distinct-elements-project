@@ -80,7 +80,7 @@ and is not counted). At a budget of \(B\) bytes the paper estimator uses
 \(\thresh = B/8\), which no longer corresponds to a pair
 \((\varepsilon,\delta)\), KMV uses \(k = B/8\), and HyperLogLog uses the
 largest power of two that fits, \(r = B\) for the budgets of E3; HyperLogLog
-therefore uses \(3B/4\) and holds about ten times as many cells as the other
+therefore uses \(3B/4\) and holds eight times as many cells as the other
 two.
 
 \begin{table}[htbp]
@@ -134,7 +134,8 @@ baseline from the formulas of \cref{sec:baselines} for the six
 \((\varepsilon,\delta)\) pairs of E1: HyperLogLog and KMV at nominal relative
 standard error \(\varepsilon\), and KMV also at the Chebyshev setting that
 guarantees \((\varepsilon,\delta)\); the paper estimator's runs are those of
-E1. E3b therefore tests whether matching the standard error, as is usual for
+E1. The standard-error settings depend only on \(\varepsilon\), so each runs
+once and its failure rate is compared with both values of \(\delta\). E3b therefore tests whether matching the standard error, as is usual for
 sketches, gives the same failure rate as the \((\varepsilon,\delta)\)
 guarantee. We do not compare the estimators at their default settings,
 because each default uses a different amount of memory, so differences in
@@ -144,7 +145,7 @@ for HyperLogLog and KMV at \(B = 1\)~KiB. Each configuration runs with
 probability is about \(3.8/n = 0.0019\), below both values of \(\delta\).
 \Cref{tab:setup} summarises the setup; the thresholds are listed in
 \cref{tab:tau,tab:tauc}, the E3 settings in \cref{tab:e3-params}, and the 53
-configurations already run (106,000 runs) and the 152 still to run in
+configurations already run (106,000 runs) and the 134 still to run in
 \cref{tab:configs}.
 
 \begin{table}[htbp]
@@ -235,7 +236,8 @@ reports the memory each estimator needs for each \((\varepsilon,\delta)\); a
 \(\bot\) output counts as a failure and is excluded from the error quantiles,
 and the \(\bot\) rate is reported separately. \textbf{E3b} reports, for each
 setting, the memory used and the failure rate with \(\delta^+\) against
-\(\delta\). Update times are compared only between implementations in the
+\(\delta\) (against both values of \(\delta\) for the standard-error
+settings). Update times are compared only between implementations in the
 same language; the baselines spend most of their time on BLAKE2b hashing, so
 their times measure this implementation rather than the algorithms.
 
@@ -257,8 +259,14 @@ register and a membership set beside the KMV heap.
   fonttitle=\normalsize, coltitle=white, colbacktitle=reportblue]
 \small
 \begin{enumerate}[leftmargin=1.5em, itemsep=2pt, topsep=0pt]
-  \item Run E3 and the baseline part of E4 (\cref{tab:configs}); the WP4
-    HyperLogLog and KMV are already registered in the harness and tested.
+  \item Run E3a, E3b and the baseline part of E4 (134 configurations,
+    268,000 runs; \cref{tab:configs}); the WP4 HyperLogLog and KMV are
+    already registered in the harness and tested.
+  \item Extend the analysis to the new runs: error against logical memory for
+    E3a (HyperLogLog at its actual \(3B/4\) bytes, \(\bot\) rate of the
+    paper estimator at small budgets shown separately), the E3b failure rates
+    against \(\delta\), and a per-seed check that the baseline estimates are
+    identical across the four orders of E4.
   \item Choose the off-the-shelf estimator, which the WP4 delivery does not
     include, and add it to E3.
   \item Rerun E1, E2 and E4 with the WP2 implementation, and run the E1

@@ -7,7 +7,7 @@ from estimators.cvm_reference import CVM
 from estimators.sketches import KMV, HyperLogLog
 from experiments import configs
 from experiments.registry import ESTIMATORS
-from experiments.run import run_one
+from experiments.run import config_id, run_one
 
 
 def cfg(estimator, est_params, stream="uniform", sp=None, m=2000, budget=None):
@@ -54,7 +54,7 @@ def test_cvm_fixed_threshold_overrides_eps_delta():
 
 def test_e3_configuration_counts():
     assert len(configs.e3a()) == 90
-    assert len(configs.e3b()) == 54
+    assert len(configs.e3b()) == 36
     assert len(configs.e5_baselines()) == 8
 
 
@@ -65,13 +65,20 @@ def test_budgeted_configs_fit_their_budget(c):
 
 
 def test_e3b_settings_match_report_table():
-    ks = {(c["est_params"]["eps"], c["est_params"]["delta"], c["estimator"], c["est_params"]["setting"]):
+    ks = {(c["est_params"]["eps"], c["est_params"].get("delta"), c["estimator"], c["est_params"]["setting"]):
           c["est_params"].get("b", c["est_params"].get("k")) for c in configs.e3b()}
     assert ks[(0.2, 0.01, "kmv", "chebyshev")] == 2502
     assert ks[(0.5, 0.1, "kmv", "chebyshev")] == 42
-    assert ks[(0.3, 0.1, "kmv", "rse")] == 14
-    assert ks[(0.2, 0.1, "hll", "rse")] == 5         # r = 32
-    assert ks[(0.5, 0.1, "hll", "rse")] == 4         # r = 16
+    assert ks[(0.3, None, "kmv", "rse")] == 14
+    assert ks[(0.2, None, "hll", "rse")] == 5        # r = 32
+    assert ks[(0.5, None, "hll", "rse")] == 4        # r = 16
+
+
+def test_e3b_has_no_duplicate_runs():
+    ids = [config_id(c) for c in configs.e3b()]
+    assert len(ids) == len(set(ids))
+    rse = [c for c in configs.e3b() if c["est_params"]["setting"] == "rse"]
+    assert all("delta" not in c["est_params"] for c in rse)
 
 
 @pytest.mark.parametrize("estimator,params", [("hll", {"b": 10}), ("kmv", {"k": 128})])

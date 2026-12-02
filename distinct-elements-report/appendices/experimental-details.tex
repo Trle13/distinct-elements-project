@@ -131,11 +131,12 @@ Total (run) & & 53 & 106,000 \\
 E3a & S1--S3; paper estimator, HyperLogLog, KMV;
   \(B \in \{2^6, \dots, 2^{15}\}\) bytes & 90 & 180,000 \\
 E3b & S1--S3; HyperLogLog and KMV at nominal RSE, KMV at the Chebyshev
-  setting; six \((\varepsilon,\delta)\) of E1 & 54 & 108,000 \\
+  setting; \(\varepsilon\) and \(\delta\) of E1 (RSE settings once per
+  \(\varepsilon\)) & 36 & 72,000 \\
 E4 (baselines) & S5 in 4 orders; HyperLogLog and KMV at \(B = 1\)~KiB & 8 &
   16,000 \\
 \midrule
-Total (to run) & & 152 & 304,000 \\
+Total (to run) & & 134 & 268,000 \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -145,7 +146,8 @@ Total (to run) & & 152 & 304,000 \\
 \caption{E3 settings. Top: E3a budgets, with the predicted relative standard
 errors of \cref{sec:baselines} (HyperLogLog uses \(3B/4\) bytes). Bottom: E3b
 settings with their logical memory in bytes in parentheses; the paper
-estimator uses \(\thresh\) of \cref{tab:tau}.}
+estimator uses \(\thresh\) of \cref{tab:tau}. The RSE settings depend only
+on \(\varepsilon\) and run once for both values of \(\delta\).}
 \label{tab:e3-params}
 \begin{tabular}{@{}rrrrr@{}}
 \toprule
