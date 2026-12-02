@@ -1,14 +1,29 @@
 \section*{Abstract}
 \addcontentsline{toc}{section}{Abstract}
 
-\ReportPlaceholder{Team --- report synthesis}{%
-Write a self-contained abstract that states the distinct-element estimation
-problem, identifies the replicated sampling algorithm, summarizes the proven
-guarantee, describes the verified implementation and experiment, and reports
-the principal empirical finding. Avoid claims not supported by the final
-artifacts.
-}{%
-Final theorem statement, verified implementation release, experiment summary
-table, and the agreed team conclusion.
-}
-
+The distinct-elements problem asks for the number \(\Fzero\) of different
+items in a data stream of length \(m\), estimated in one pass with far less
+memory than storing the items: the output must lie within a factor
+\(1\pm\varepsilon\) of \(\Fzero\) with probability at least \(1-\delta\).
+\citet{chakraborty2023distinct} give a sampling algorithm for this problem
+whose analysis needs only basic probability and a Chernoff bound, rather than
+the universal hash functions used by earlier algorithms. The algorithm keeps
+a random sample of at most
+\(\thresh=\lceil 12\varepsilon^{-2}\log_2(8m/\delta)\rceil\) items, halves the
+sampling probability \(p\) whenever the sample fills, and returns the sample
+size divided by \(p\). This midterm report replicates the paper. We give a
+self-contained proof that the algorithm returns either the failure symbol
+\(\bot\) or an estimate with relative error above \(\varepsilon\) with probability at most
+\(5\delta/8<\delta\), and that it stores at most \(\thresh\) items, that is,
+\(O(\varepsilon^{-2}\log n\,(\log m+\log(1/\delta)))\) bits for items from a
+universe of size \(n\). We add a potential-function argument, which the paper
+does not contain, showing that the expected amortized update time is \(O(1)\)
+per stream item. We also design five experiments that test accuracy, space,
+and update time, measure how conservative \(\thresh\) is, check robustness to
+stream order, and compare the estimator with an exact counter, HyperLogLog,
+and K-Minimum Values. The three baselines are implemented and unit-tested,
+and three of the experiments (106{,}000 runs on synthetic streams) have been
+executed; the verified results will be reported in \cref{sec:results}.
+% UPDATE: replace the sentence above with the principal empirical finding
+% once Section "Results and discussion" contains verified results.
+\DraftField{principal empirical finding, once \cref{sec:results} is verified}
