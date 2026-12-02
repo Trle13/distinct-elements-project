@@ -185,6 +185,8 @@ separately.
 baselines (standard library only, BLAKE2b-based 64-bit hashing) is in
 \texttt{distinct-element-counting-code/wp4\_baselines/}, with unit tests for
 empty streams, duplicates and order invariance, known small cardinalities, the
-KMV heap invariant and the HLL register update; all eight tests pass. It is
-not yet adapted to the estimator contract of the experiment harness, and no
-experimental result in \cref{sec:results} uses it yet.
+KMV heap invariant and the HLL register update; all eight tests pass. Thin
+adapters (\texttt{estimators/sketches.py}) register HLL and KMV in the
+experiment harness under its common estimator interface and memory model
+(\cref{sec:estimators-workloads}); no experimental result in
+\cref{sec:results} uses them yet.

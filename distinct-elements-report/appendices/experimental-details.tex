@@ -125,12 +125,60 @@ E2 & S1--S3; \(\varepsilon = 0.2\); \(\delta = 0.1\);
   \(c \in \{2^0, \dots, 2^{-8}\}\) & 27 & 54,000 \\
 E4 & S5 in 4 orders; \(\varepsilon = 0.2\); \(\delta = 0.1\);
   \(c \in \{1, 1/16\}\) & 8 & 16,000 \\
-E3 & memory budgets and target errors fixed when the WP4 estimators are
-  integrated & --- & --- \\
 \midrule
 Total (run) & & 53 & 106,000 \\
+\midrule
+E3a & S1--S3; paper estimator, HyperLogLog, KMV;
+  \(B \in \{2^6, \dots, 2^{15}\}\) bytes & 90 & 180,000 \\
+E3b & S1--S3; HyperLogLog and KMV at nominal RSE, KMV at the Chebyshev
+  setting; six \((\varepsilon,\delta)\) of E1 & 54 & 108,000 \\
+E4 (baselines) & S5 in 4 orders; HyperLogLog and KMV at \(B = 1\)~KiB & 8 &
+  16,000 \\
+\midrule
+Total (to run) & & 152 & 304,000 \\
 \bottomrule
 \end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering\small
+\caption{E3 settings. Top: E3a budgets, with the predicted relative standard
+errors of \cref{sec:baselines} (HyperLogLog uses \(3B/4\) bytes). Bottom: E3b
+settings with their logical memory in bytes in parentheses; the paper
+estimator uses \(\thresh\) of \cref{tab:tau}.}
+\label{tab:e3-params}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+\(B\) (bytes) & \(\thresh = k\) & \(r\) & \(\frac{1.04}{\sqrt r}\) &
+  \(\frac{1}{\sqrt{k-2}}\) \\
+\midrule
+64     & 8     & 64     & 0.130  & 0.408 \\
+128    & 16    & 128    & 0.092  & 0.267 \\
+256    & 32    & 256    & 0.065  & 0.183 \\
+512    & 64    & 512    & 0.046  & 0.127 \\
+1,024  & 128   & 1,024  & 0.033  & 0.089 \\
+2,048  & 256   & 2,048  & 0.023  & 0.063 \\
+4,096  & 512   & 4,096  & 0.016  & 0.044 \\
+8,192  & 1,024 & 8,192  & 0.012  & 0.031 \\
+16,384 & 2,048 & 16,384 & 0.008  & 0.022 \\
+32,768 & 4,096 & 32,768 & 0.006  & 0.016 \\
+\bottomrule
+\end{tabular}
+
+\medskip
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+\(\varepsilon\) & \(\delta\) & HLL \(r\) & KMV \(k\) & KMV \(k\) & Paper \\
+ & & (RSE) & (RSE) & (Cheb.) & \(8\thresh\) \\
+\midrule
+0.2 & 0.01 & 32 (24) & 27 (216) & 2,502 (20,016) & 63,016 \\
+0.2 & 0.1  & 32 (24) & 27 (216) & 252 (2,016)    & 55,040 \\
+0.3 & 0.01 & 16 (12) & 14 (112) & 1,114 (8,912)  & 28,008 \\
+0.3 & 0.1  & 16 (12) & 14 (112) & 114 (912)      & 24,464 \\
+0.5 & 0.01 & 16 (12) & 6 (48)   & 402 (3,216)    & 10,088 \\
+0.5 & 0.1  & 16 (12) & 6 (48)   & 42 (336)       & 8,808 \\
+\bottomrule
+\end{tabular}
 \end{table}
 
 \begin{table}[htbp]

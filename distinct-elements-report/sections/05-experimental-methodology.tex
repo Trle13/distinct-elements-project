@@ -43,10 +43,10 @@ E2 & How much smaller can \(\thresh\) be and still meet \(\delta\)? &
   slack in the Chernoff and union bounds (\cref{sec:correctness}) & run \\
 E3 & Which estimator is most accurate for equal memory, and which needs least
   memory for equal error? & comparison with WP4 baselines
-  (\cref{sec:baselines}) & awaits WP4 \\
+  (\cref{sec:baselines}) & integrated; to run \\
 E4 & Does stream order change the error? &
   guarantee holds for any fixed order (\cref{sec:problem}) &
-  run (paper estimator) \\
+  run (paper estimator); baselines to run \\
 E5 & Do the results hold on real streams? & E1 and E3 on real data &
   final report \\
 \bottomrule
@@ -64,12 +64,24 @@ sample reaches \(\thresh\) elements, each is kept with probability \(1/2\) and
 the threshold is scaled to \(\thresh_c = \max\{2, \lceil c\thresh \rceil\}\);
 \(c = 1\) is the algorithm of the paper. An \textbf{exact hash set} gives the
 true \(\Fzero\) and is excluded from memory comparisons. The
-\textbf{baselines} of WP4 (HyperLogLog, \(k\)-minimum values and one
-off-the-shelf implementation) share the same interface and a single seed.
-Memory is the logical state size: \(8\thresh_c\) bytes for the paper
-estimator, the register array for HyperLogLog and \(k\) hash values for KMV.
-At a fixed budget of \(B\) bytes the paper estimator uses \(\thresh = B/8\),
-which no longer corresponds to a pair \((\varepsilon,\delta)\).
+\textbf{baselines} delivered by WP4 are HyperLogLog with \(r = 2^b\)
+registers and KMV with \(k\) retained hashes (\cref{sec:baselines}). Both hash
+each item with a 64-bit BLAKE2b hash keyed by the algorithm seed, so a run is
+deterministic, and their only randomness is the choice of hash function. They
+are used through thin adapters to the harness's common estimator interface;
+the WP4 exact counter is equivalent to the hash set above, which remains the
+oracle. The off-the-shelf estimator required by the brief is not part of the
+WP4 delivery and is added before the final report.
+Memory is the logical state size under one model for all estimators:
+\(8\thresh_c\) bytes for the paper estimator (64-bit identifiers),
+\(6r/8\) bytes for HyperLogLog (6-bit registers, \cref{sec:baseline-hll}) and
+\(8k\) bytes for KMV (64-bit hashes; the membership set only indexes the heap
+and is not counted). At a budget of \(B\) bytes the paper estimator uses
+\(\thresh = B/8\), which no longer corresponds to a pair
+\((\varepsilon,\delta)\), KMV uses \(k = B/8\), and HyperLogLog uses the
+largest power of two that fits, \(r = B\) for the budgets of E3; HyperLogLog
+therefore uses \(3B/4\) and holds about ten times as many cells as the other
+two.
 
 \begin{table}[htbp]
 \centering\small
@@ -110,15 +122,29 @@ every \(\Fzero\), so we use \(\varepsilon \in \{0.2, 0.3, 0.5\}\) and
 For the space and time claims, E1 also runs S2 at
 \(m \in \{10^4, 10^5, 10^6\}\) with \(\varepsilon = 0.2\), \(\delta = 0.1\)
 and 200 seeds each: \(\thresh\) then grows only with \(\log m\) while
-\(\Fzero\) grows with \(m\). E2 and E4 scale the threshold as listed in \cref{tab:setup}. E3 compares the estimators at equal memory budgets and at
-equal target errors, fixing one side of the accuracy--memory trade-off at a
-time. We do not compare the estimators at their default settings, because
-each default uses a different amount of memory, so differences in accuracy
-could not be separated from differences in space. Each configuration runs with
+\(\Fzero\) grows with \(m\). E2 and E4 scale the threshold as listed in
+\cref{tab:setup}. E3 fixes one side of the accuracy--memory trade-off at a
+time. \emph{E3a (equal memory)} runs the paper estimator, HyperLogLog and KMV
+on S1--S3 at ten budgets \(B = 2^6, \dots, 2^{15}\) bytes (64~B to 32~KiB,
+\(\thresh = k = 8, \dots, 4{,}096\)); the memory each estimator needs for a
+target \((\varepsilon,\delta)\) is the smallest budget at which its failure
+rate satisfies \(\delta^+ \le \delta\), read from the same runs at a
+resolution of a factor of two. \emph{E3b (equal target)} configures each
+baseline from the formulas of \cref{sec:baselines} for the six
+\((\varepsilon,\delta)\) pairs of E1: HyperLogLog and KMV at nominal relative
+standard error \(\varepsilon\), and KMV also at the Chebyshev setting that
+guarantees \((\varepsilon,\delta)\); the paper estimator's runs are those of
+E1. E3b therefore tests whether matching the standard error, as is usual for
+sketches, gives the same failure rate as the \((\varepsilon,\delta)\)
+guarantee. We do not compare the estimators at their default settings,
+because each default uses a different amount of memory, so differences in
+accuracy could not be separated from differences in space. E4 is repeated
+for HyperLogLog and KMV at \(B = 1\)~KiB. Each configuration runs with
 2,000 algorithm seeds: with no failures the 95\% upper bound on the failure
 probability is about \(3.8/n = 0.0019\), below both values of \(\delta\).
 \Cref{tab:setup} summarises the setup; the thresholds are listed in
-\cref{tab:tau,tab:tauc}, and the 53 configurations (106,000 runs) in
+\cref{tab:tau,tab:tauc}, the E3 settings in \cref{tab:e3-params}, and the 53
+configurations already run (106,000 runs) and the 152 still to run in
 \cref{tab:configs}.
 
 \begin{table}[htbp]
@@ -142,8 +168,9 @@ Runs & 2,000 per configuration &
   no failures gives \(\delta^+ = 0.0019 < \delta\) \\
 E2 & \(c = 1, 1/2, \dots, 1/256\) at \(\varepsilon = 0.2, \delta = 0.1\) &
   locates where failures cross \(\delta\) \\
-E3 & equal memory; equal target error & one side of the trade-off fixed \\
-E4 & \(c = 1\) and \(c = 1/16\) &
+E3 & E3a: \(B = 64\)~B to 32~KiB; E3b: E1 grid, formula settings &
+  one side of the trade-off fixed; tests RSE matching \\
+E4 & \(c = 1\) and \(c = 1/16\); baselines at \(B = 1\)~KiB &
   at \(c = 1\) errors are too small to show order effects \\
 \bottomrule
 \end{tabularx}
@@ -199,10 +226,18 @@ all runs is compared with its bound (\cref{tab:events}). The measured spread
 is also compared with the binomial approximation
 \(\sqrt{(1-p)/(p\Fzero)}\), which explains the numbers but does not replace
 the proof. \textbf{E4} compares the error distributions of the four orders;
-for the hash-based baselines the estimates must be identical, which checks
-their implementation. \textbf{E3} plots error against memory and reports the
-memory each estimator needs for a target error; update times are compared
-only between implementations in the same language.
+for the hash-based baselines the estimates must be identical for every seed,
+because their final state depends only on the set of hashed items, which
+checks their implementation. \textbf{E3a} plots the median and
+95th-percentile error against memory for each estimator and stream, next to
+the predicted standard errors \(1.04/\sqrt r\) and \(1/\sqrt{k-2}\), and
+reports the memory each estimator needs for each \((\varepsilon,\delta)\); a
+\(\bot\) output counts as a failure and is excluded from the error quantiles,
+and the \(\bot\) rate is reported separately. \textbf{E3b} reports, for each
+setting, the memory used and the failure rate with \(\delta^+\) against
+\(\delta\). Update times are compared only between implementations in the
+same language; the baselines spend most of their time on BLAKE2b hashing, so
+their times measure this implementation rather than the algorithms.
 
 \subsection{Limitations}
 \label{sec:limitations}
@@ -212,15 +247,20 @@ do not announce. Each workload is a single stream, so the guarantee is
 confirmed on these streams rather than on all streams. The conservatism
 factor is measured only at \(\varepsilon = 0.2, \delta = 0.1\). With 2,000
 runs, failure probabilities below about 0.002 cannot be distinguished from
-zero.
+zero. The accuracy of HyperLogLog and KMV is analysed for ideal random hashes;
+the experiments use a fixed 64-bit hash, so they measure that implementation.
+Memory is logical, not measured: the WP4 code stores one byte per HyperLogLog
+register and a membership set beside the KMV heap.
 
 \begin{tcolorbox}[colback=reportlight, colframe=reportline, boxrule=.6pt,
   arc=2pt, title={\textbf{Next steps before the final report}},
   fonttitle=\normalsize, coltitle=white, colbacktitle=reportblue]
 \small
 \begin{enumerate}[leftmargin=1.5em, itemsep=2pt, topsep=0pt]
-  \item Run E3, and E4 for the baselines, once WP4 delivers HyperLogLog, KMV
-    and the off-the-shelf estimator.
+  \item Run E3 and the baseline part of E4 (\cref{tab:configs}); the WP4
+    HyperLogLog and KMV are already registered in the harness and tested.
+  \item Choose the off-the-shelf estimator, which the WP4 delivery does not
+    include, and add it to E3.
   \item Rerun E1, E2 and E4 with the WP2 implementation, and run the E1
     \(m\)-sweep for space and update time.
   \item Repeat E1 on several stream seeds and at \(m = 10^6\), and E2 at
