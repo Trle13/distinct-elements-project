@@ -23,19 +23,20 @@ and update time, measure how conservative \(\thresh\) is, check robustness to
 stream order, and compare the estimator with an exact counter, HyperLogLog,
 and K-Minimum Values (KMV).
 We implemented the algorithm, which we call CVM, and the three baselines
-behind one estimator interface, and completed 286{,}000 runs on synthetic
-streams. At its theorem threshold CVM never failed and its worst error was
-\(0.28\varepsilon\); the threshold could be reduced 32-fold before the
-failure rate exceeded \(\delta\). HyperLogLog reached every tested target with
-5 to 21 times less logical state than CVM, and KMV was more accurate than CVM
-at equal capacity; reordering the stream had no detectable effect on CVM's
-error distribution. These results are consistent with the theorem on the
-tested streams but cannot establish it for every stream: CVM's advantage is
-not memory but a proved \((\varepsilon,\delta)\) guarantee with an elementary
-analysis. For the final report we will compare CVM with the baselines at equal
-accuracy targets and with an additional estimator, repeat the study on real
-streams and on further stream seeds and lengths, measure update time, and
-extend CVM to sliding
+behind one estimator interface, and completed 416{,}600 runs on three
+synthetic streams and two public web logs. At its theorem threshold CVM never
+failed on any stream and its worst error was \(0.28\varepsilon\); the
+threshold could be reduced 32-fold before the failure rate exceeded
+\(\delta\), and the time per item did not grow with the stream length.
+HyperLogLog reached every tested target with 5 to 21 times less logical
+state than CVM, and KMV was more accurate than CVM at equal capacity; but the
+usual practice of setting a sketch's standard error to \(\varepsilon\)
+failed in up to 29\% of runs, far above \(\delta\). Reordering the stream had
+no detectable effect on any estimator's error distribution. These results are
+consistent with the theorem on the tested streams but cannot establish it for
+every stream: CVM's advantage is not memory but a proved
+\((\varepsilon,\delta)\) guarantee with an elementary analysis. Future work
+adds an off-the-shelf estimator to the comparison and extends CVM to sliding
 windows or merged streams.
 The project repository is available at
 \url{https://github.com/minhton-mcs/distinct-elements-project}.

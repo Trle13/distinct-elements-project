@@ -52,13 +52,15 @@ estimator's seed, and records one resumable row per run
 
 \subsubsection{Experiments}
 
-Four of the planned experiment settings are complete: 143 configurations and
-286,000 runs on synthetic streams, each configuration with 2,000 seeds
-(\cref{sec:results}).
+The planned experiment grid is complete: 211 configurations and 416,600
+runs on synthetic and real streams (\cref{sec:results}).
 \begin{itemize}
   \item \textbf{E1, accuracy} (18 configurations, 36,000 runs). At its
     theorem threshold CVM never failed; its worst error was \(0.28\) of
-    \(\varepsilon\), and the sample never exceeded \(\thresh\).
+    \(\varepsilon\), and the sample never exceeded \(\thresh\). In the
+    \(m\)-sweep (3 configurations, 600 runs) \(\Fzero\) grew 100-fold while
+    \(\thresh\) grew only 1.34-fold, and the time per item fell from 180 to
+    115~ns, consistent with the expected amortised \(O(1)\) bound.
   \item \textbf{E2, threshold conservatism} (27 configurations, 54,000
     runs). The threshold could be reduced 32-fold before the failure rate
     exceeded \(\delta = 0.1\). Every failure was an inaccurate estimate:
@@ -68,8 +70,21 @@ Four of the planned experiment settings are complete: 143 configurations and
     times less logical state than CVM. At equal capacity KMV was more
     accurate than CVM, needing as much state for two targets and half as
     much for four.
-  \item \textbf{E4, stream order for CVM} (8 configurations, 16,000 runs).
-    Reordering the stream had no detectable effect on the error distribution.
+  \item \textbf{E3b, equal-target comparison} (33 configurations, 66,000
+    runs). Setting a sketch's standard error to \(\varepsilon\) did not give
+    the \((\varepsilon,\delta)\) guarantee: all but one such setting failed
+    in 19\% to 29\% of runs. KMV's Chebyshev setting met every target, with
+    26 to 27 times less state than CVM at \(\delta = 0.1\) and 3.1 times less
+    at \(\delta = 0.01\), under an ideal-hash assumption that CVM does not
+    need.
+  \item \textbf{E4, stream order} (16 configurations, 32,000 runs).
+    Reordering the stream had no detectable effect on CVM's error
+    distribution, and HyperLogLog and KMV returned identical estimates in
+    every order.
+  \item \textbf{E5, real streams} (24 configurations, 48,000 runs). On two
+    web logs CVM never failed at any target (worst error
+    \(0.27\varepsilon\)), and all three estimators matched their synthetic
+    accuracy at equal budgets to within 5\%.
 \end{itemize}
 These observations are consistent with \cref{thm:main} on the tested streams
 but cannot establish it for every stream. CVM's advantage is therefore not

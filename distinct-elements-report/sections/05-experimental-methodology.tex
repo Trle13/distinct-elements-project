@@ -306,11 +306,12 @@ What each experiment reports:
         uncertainty.
       \item \emph{Space:} a check that the largest sample never exceeds
         \(\thresh_c\), a comparison with the \(\Fzero\) items of the exact
-        counter, and a table against \(\varepsilon\) and \(\delta\) (and, once
-        the \(m\)-sweep is available, \(m\)) next to the predicted
+        counter, and tables against \(\varepsilon\), \(\delta\) and, from
+        the \(m\)-sweep, \(m\), next to the predicted
         \(\varepsilon^{-2}\log(m/\delta)\) shape.
       \item \emph{Time:} the mean time per item with uncertainty against
-        \(\thresh_c\) and, once the \(m\)-sweep is available, against \(m\).
+        \(\thresh_c\) (from the E2 runs) and against \(m\) (from the
+        \(m\)-sweep).
         Median time is a secondary robustness statistic. The exact
         instrumented thinning work is \(h\thresh_c/m\) coin flips per item.
         These measurements probe an expected amortised bound; they are not
@@ -338,6 +339,10 @@ What each experiment reports:
     orders. For the hash-based baselines the estimates must be identical for
     every seed, because their final state depends only on the set of hashed
     items, which checks their implementation.
+  \item \textbf{E5.} The E1 accuracy and space table for CVM on each log,
+    and, at the two budgets, the median and 95th-percentile errors of all
+    three estimators next to the range E3a measured on S1--S3 at the same
+    budget, with the time per item.
 \end{itemize}
 
 Update times are compared only between implementations in the same language;
@@ -349,8 +354,12 @@ measure this implementation rather than the algorithms.
 
 The estimator is given the true stream length \(m\), which many real streams
 do not announce. Each workload is a single stream, so the observations can be
-consistent with the guarantee but cannot confirm it for all streams. The conservatism
-factor is measured only at \(\varepsilon = 0.2, \delta = 0.1\). With 2,000
+consistent with the guarantee but cannot confirm it for all streams; the
+real data are two web logs from 1995. The conservatism
+factor is measured only at \(\varepsilon = 0.2, \delta = 0.1\) and only on
+synthetic streams. Times come from one machine and include Python
+interpreter overhead, so they compare configurations of one implementation,
+not algorithms in general. With 2,000
 runs, failure probabilities below about 0.002 cannot be distinguished from
 zero. The accuracy of HyperLogLog and KMV is analysed for ideal random hashes;
 the experiments use a fixed 64-bit hash, so they measure that implementation.
@@ -363,16 +372,18 @@ The work planned to address these limitations is listed in
 \subsection{Results and discussion}
 \label{sec:results}
 
-The completed experiments comprise 286,000 runs with 2,000 seeds per
-configuration and no duplicate \((\text{configuration},\text{seed})\) key:
-E1 has 36,000 runs (18 configurations), E2 54,000 (27), E3a 180,000 (90)
-and E4, for CVM only, 16,000 (8).
-\Cref{tab:current-results} summarises what each experiment shows; the
-subsections below give the evidence. Every table and figure in this section is
-generated from the raw result files by
-\texttt{python -m experiments.report\_artifacts}. Timing results are withheld
-because none of the completed runs records complete machine and release
-metadata.
+The experiments comprise 416,600 runs with no duplicate
+\((\text{configuration},\text{seed})\) key: E1 has 36,000 runs
+(18 configurations) and its \(m\)-sweep 600 (3), E2 54,000 (27), E3a
+180,000 (90), E3b 66,000 (33), E4 32,000 (16, CVM and baselines) and E5
+48,000 (24). \Cref{tab:current-results} summarises what each experiment
+shows; the subsections below give the evidence. Every table and figure in
+this section is generated from the raw result files by
+\texttt{python -m experiments.report\_artifacts}. E1, E2 and E4 were rerun
+with run manifests for this version; the regenerated E1, E2 and E4 tables are
+identical to those of the original runs, so the results are reproducible
+from the seeds. Times per item are reported for the runs with a manifest
+(\cref{tab:run-manifest}).
 
 \begin{table}[htbp]
 \centering\small
@@ -403,8 +414,13 @@ E3b & 33 & 66,000 & Setting a sketch's standard error to \(\varepsilon\)
   runs. KMV's Chebyshev setting meets every target, with 26--27 times less state than
   CVM at \(\delta = 0.1\) and 3.1 times less at \(\delta = 0.01\). &
   \Cref{sec:results-e3b} \\
-E4 & 8 & 16,000 & Reordering the stream has no detectable effect on CVM's error
-  distribution. & \Cref{sec:results-e4} \\
+E4 & 16 & 32,000 & Reordering the stream has no detectable effect on CVM's error
+  distribution; HyperLogLog and KMV return identical estimates in all four
+  orders for every seed. & \Cref{sec:results-e4} \\
+E5 & 24 & 48,000 & On two real web logs CVM never failed at any of the six
+  targets (worst error \(0.27\varepsilon\)), and at equal budgets all three
+  estimators match their synthetic accuracy to within 5\%. &
+  \Cref{sec:results-e5} \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -674,5 +690,85 @@ effects smaller than the tests can detect.
 Kolmogorov--Smirnov distance \(D\) is 0.043.}
 \label{tab:e4-order}
 \input{tables/e4_order}
+\end{table}
+
+The baseline part of E4 (8 configurations, 16,000 runs) runs HyperLogLog
+and KMV at \(B = 1\)~KiB on the same four orders. For both estimators and
+every one of the 2,000 seeds, the four orders return exactly the same
+estimate (\cref{tab:e4-baselines}). This is the expected implementation
+check: a seed fixes the hash function, and the final registers or retained
+hashes depend only on the set of hashed items, not on their order or
+multiplicity. Unlike CVM, the baselines are therefore order-independent run
+by run, not only in distribution. KMV's 48 runs (2.4\%) with error above
+\(0.2\) are no failure of a guarantee, since \(k = 128\) gives a standard
+error of 0.089, and a normal error exceeds \(2.25\) standard errors with
+probability 2.4\%.
+
+\begin{table}[htbp]
+\centering\small
+\caption{E4 for the baselines: HyperLogLog (\(r = 1{,}024\)) and KMV
+(\(k = 128\)) on S3 in four orders, 2,000 seeds per order. The third column
+counts seeds whose estimate is identical in all four orders; the remaining
+columns describe the random order (the others are identical), with failures
+counted at \(\varepsilon = 0.2\).}
+\label{tab:e4-baselines}
+\input{tables/e4_baselines}
+\end{table}
+
+\subsubsection{Real streams (E5)}
+\label{sec:results-e5}
+
+E5 comprises 24 configurations (48,000 runs) on the two web logs R1 and R2
+(\(m = 10^6\), \(\Fzero = 50{,}854\) and \(58{,}744\)). Unlike the
+synthetic streams, these carry the order of real traffic: a host's requests
+arrive in bursts and popular hosts recur throughout.
+\begin{itemize}
+  \item \emph{Accuracy at the theorem threshold.} CVM met all six targets
+    on both logs (\cref{tab:e5-accuracy}): no run returned \(\bot\) or
+    exceeded \(\varepsilon\) in 24,000 runs, so \(\delta^+ = 0.0019\) for
+    every configuration. Relative to \(\varepsilon\), the mean error is 0.04
+    to 0.06, the 95th percentile 0.10 to 0.15 and the maximum 0.27, the same
+    ranges as on the synthetic streams of E1 (0.04--0.07, 0.11--0.16 and
+    0.28). No configuration has a mean signed error distinguishable from
+    zero (all \(|z| < 1.9\)), and the largest sample never exceeds
+    \(\thresh\). Because \(m = 10^6\), the thresholds are 13\% to 15\% larger
+    than in E1, and the sample holds 2\% to 17\% of \(\Fzero\).
+  \item \emph{Equal budgets.} At \(B = 1\)~KiB and 8~KiB
+    (\cref{tab:e5-memory}) the 95th-percentile errors of all three
+    estimators on the real logs lie within 5\% of the range measured on
+    S1--S3 in E3a (two of the twelve inside it, nine slightly below and one
+    slightly above), and their ranking is unchanged:
+    HyperLogLog is about three times more accurate than CVM and KMV with
+    three quarters of their state, and KMV is slightly more accurate than
+    CVM. No CVM run returned \(\bot\) at these budgets.
+  \item \emph{Time.} On these string-valued streams CVM took 220 to 242~ns
+    per item, against 1,949 to 1,979~ns for KMV and 2,275 to 2,300~ns for
+    HyperLogLog. The baselines are slower because each item is hashed with
+    BLAKE2b, while CVM only draws a random number; the factor of about nine
+    compares these implementations, not the algorithms
+    (\cref{sec:metrics}).
+\end{itemize}
+The conclusions of E1 and E3a therefore carry over to these real streams.
+Two logs from 1995 are of course a small sample of real data; their value
+is that their item order and repetition were not designed by us.
+
+\begin{table}[htbp]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{E5: CVM at its theorem threshold on the real logs (\(m = 10^6\),
+2,000 runs per row). Columns as in \cref{tab:e1-accuracy}.}
+\label{tab:e5-accuracy}
+\input{tables/e5_accuracy}
+\end{table}
+
+\begin{table}[htbp]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{E5: equal budgets on the real logs (2,000 runs per row). Errors
+are relative; the E3a column gives the range of the 95th-percentile error
+over S1--S3 at the same budget; ns/item is the median wall-clock time per
+item (14 workers, \cref{tab:run-manifest}).}
+\label{tab:e5-memory}
+\input{tables/e5_memory}
 \end{table}
 

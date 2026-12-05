@@ -156,23 +156,22 @@ project. Its contributions at this checkpoint are as follows.
     conservative the threshold \(\thresh\) is, test robustness to stream
     order, compare CVM with the baselines, and repeat the study on
     real streams.
-  \item \textbf{Completed experiments.} 286{,}000 synthetic-stream runs cover
-    accuracy (E1, without the stream-length sweep), threshold conservatism
-    (E2), stream order for CVM (E4), and a capacity-matched comparison with
-    HyperLogLog and KMV (E3a). At its theorem threshold, CVM had no guarantee
-    failure in 36{,}000 runs; the threshold could be reduced 32-fold before
-    the failure rate exceeded \(\delta\); no effect of stream order on the
-    error distribution was detected; and
-    HyperLogLog reached every tested target with 5 to 21 times less logical
-    state than CVM.
+  \item \textbf{Completed experiments.} 416{,}600 runs on synthetic and real
+    streams cover accuracy, space and time (E1, with a stream-length sweep),
+    threshold conservatism (E2), capacity-matched and equal-target
+    comparisons with HyperLogLog and KMV (E3a, E3b), stream order (E4), and
+    two public web logs (E5). At its theorem threshold, CVM had no guarantee
+    failure in 60{,}000 runs on five streams; the threshold could be reduced
+    32-fold before the failure rate exceeded \(\delta\); its time per item
+    did not grow with \(m\); no effect of stream order on the error
+    distribution was detected; HyperLogLog reached every tested target with
+    5 to 21 times less logical state than CVM; and the usual
+    standard-error settings of the sketches failed in up to 29\% of runs,
+    far above \(\delta\).
 \end{itemize}
-The current evidence and its limitations are reported explicitly. The
-following remain future work and are kept separate from the completed
-results: the equal-target comparison (E3b) and the baseline part of the order
-study (E4); the stream-length
-sweep of E1; timing results, which need complete run metadata; an
-off-the-shelf estimator; real-stream experiments (E5); and replacing the
-reference implementation with the team's reviewed implementation.
+The evidence and its limitations are reported explicitly. The following
+remain future work: an off-the-shelf estimator, and replacing the reference
+implementation with the team's reviewed implementation.
 
 The remainder of the report is organized as follows. \Cref{sec:theory}
 proves the space, time, and correctness bounds. \Cref{sec:baselines}
