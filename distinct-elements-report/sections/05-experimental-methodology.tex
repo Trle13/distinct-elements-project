@@ -398,6 +398,11 @@ E3a & 90 & 180,000 & At equal byte budgets HyperLogLog reaches every target with
   for four. Both
   baselines follow their predicted standard errors. &
   \Cref{sec:results-e3a} \\
+E3b & 33 & 66,000 & Setting a sketch's standard error to \(\varepsilon\)
+  does not give the guarantee: all but one such setting fail in 19--29\% of
+  runs. KMV's Chebyshev setting meets every target, with 26--27 times less state than
+  CVM at \(\delta = 0.1\) and 3.1 times less at \(\delta = 0.01\). &
+  \Cref{sec:results-e3b} \\
 E4 & 8 & 16,000 & Reordering the stream has no detectable effect on CVM's error
   distribution. & \Cref{sec:results-e4} \\
 \bottomrule
@@ -585,6 +590,65 @@ scales. Dotted lines are the predicted quantiles \(0.674\,\sigma\) and
 excluded.}
 \label{fig:e3a-memory}
 \end{figure}
+
+\subsubsection{Equal-target comparison (E3b)}
+\label{sec:results-e3b}
+
+E3b comprises 33 configurations (66,000 runs). \Cref{tab:e3b-target} sets each
+baseline from its formula for the six \((\varepsilon,\delta)\) targets of E1
+and compares its failure rate with \(\delta\), next to CVM's E1 runs at the
+same targets. Three results stand out.
+\begin{itemize}
+  \item \emph{Matching the standard error does not give the guarantee.} With
+    the relative standard error set to \(\varepsilon\), as is usual for
+    sketches, HyperLogLog and KMV fail in 19\% to 29\% of runs on every
+    stream in all but one setting, so they miss \(\delta = 0.1\) by about a factor of three and
+    \(\delta = 0.01\) by about thirty. This is what a roughly normal error
+    predicts: an estimate misses \(\pm\varepsilon\) with probability
+    \(\Pr[|Z| > \varepsilon/\sigma]\), which is \(0.32\) when
+    \(\sigma = \varepsilon\). The setting rounds up, so \(\sigma\) is at or
+    slightly below \(\varepsilon\), and the observed rates follow: for
+    HyperLogLog at \(r = 32\), \(\varepsilon/\sigma = 1.09\) predicts 28\%
+    and 27\% to 28\% is observed. The only standard-error setting that meets
+    \(\delta = 0.1\) is HyperLogLog at \(\varepsilon = 0.5\), and only by
+    accident: the smallest allowed sketch, \(r = 16\), has
+    \(\sigma = 0.26\), so \(\varepsilon/\sigma = 1.92\), which predicts a
+    failure rate of 5.5\% (observed 5.1\% to 5.8\%).
+  \item \emph{The Chebyshev settings of KMV meet their targets with a wide
+    margin.} The setting for \(\delta = 0.01\) never failed in 6,000 runs per
+    target; the setting for \(\delta = 0.1\) failed in 0.05\% to 0.75\% of
+    runs, 13 to 200 times less often than allowed, and at
+    \(\varepsilon = 0.2\) and \(0.3\) it would even meet \(\delta = 0.01\).
+    Chebyshev's inequality is thus far from tight for KMV, as the Chernoff
+    and union bounds behind CVM's threshold are for CVM (E2).
+  \item \emph{Memory at a proved target.} CVM met every target without a
+    single failure, as in E1. Comparing the two estimators that come with an
+    \((\varepsilon,\delta)\) setting, KMV at its Chebyshev setting needs
+    26 to 27 times less logical state than CVM at \(\delta = 0.1\), and
+    3.1 times less at \(\delta = 0.01\), because Chebyshev's \(1/\delta\)
+    dependence is worse than CVM's \(\log(1/\delta)\). KMV's guarantee,
+    however, assumes an ideal random hash function, while CVM's needs none.
+\end{itemize}
+The correct reading of a sketch's standard-error setting is therefore a
+typical error, not an \((\varepsilon,\delta)\) guarantee, and the
+comparisons of E3a, which choose each estimator's memory from its measured
+failure rate, are the fair ones.
+
+\begin{table}[htbp]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{E3b: each baseline at its formula setting for the E1 targets, next to
+CVM at its theorem threshold (E1 runs). Failures count runs with relative
+error above \(\varepsilon\) (or \(\bot\)) among 2,000 per stream; \(\delta^+\)
+is the largest 95\% Wilson upper bound over S1--S3; a setting meets
+\(\delta\) when \(\delta^+ \le \delta\) on all three streams. State is the
+logical state in bytes. The standard-error (RSE) settings depend only on
+\(\varepsilon\), so one set of runs is compared with both values of
+\(\delta\); HyperLogLog's \(r = 16\) runs serve both \(\varepsilon = 0.3\)
+and \(0.5\).}
+\label{tab:e3b-target}
+\input{tables/e3b_target}
+\end{table}
 
 \subsubsection{Stream order (E4)}
 \label{sec:results-e4}

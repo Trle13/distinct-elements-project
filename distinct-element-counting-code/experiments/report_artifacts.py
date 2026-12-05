@@ -54,6 +54,11 @@ def num(x, digits=3):
     return f"{x:.{digits}f}"
 
 
+def mathnum(x):
+    """Thousands separator that adds no space in math mode (2{,}502)."""
+    return f"{x:,}".replace(",", "{,}")
+
+
 def frac(c):
     return "1" if c == 1 else f"1/{round(1 / c)}"
 
@@ -325,18 +330,18 @@ def e3b(out):
         entries = []
         for delta in (0.1, 0.01):
             g = cvm[(cvm.eps == eps) & (cvm.delta == delta)]
-            entries.append((f"CVM (theorem, \\(\\delta = {delta:g}\\))", rf"\(\thresh = {int(g.thresh.iloc[0]):,}\)",
+            entries.append((f"CVM (theorem, \\(\\delta = {delta:g}\\))", rf"\(\thresh = {mathnum(int(g.thresh.iloc[0]))}\)",
                             int(g.memory_bytes.iloc[0]), g))
         for est, name, label in (("hll", "b", "HLL (RSE)"), ("kmv", "k", "KMV (RSE)")):
             sel = df[(df.estimator == est) & df.params.map(lambda p: p.get("setting") == "rse"
                                                          and eps in p["eps_targets"])]
             v = sel.params.iloc[0][name]
-            par = rf"\(r = {2 ** v:,}\)" if est == "hll" else rf"\(k = {v:,}\)"
+            par = rf"\(r = {mathnum(2 ** v)}\)" if est == "hll" else rf"\(k = {mathnum(v)}\)"
             entries.append((label, par, int(sel.memory_bytes.iloc[0]), sel))
         for delta in (0.1, 0.01):
             sel = df[(df.estimator == "kmv") & df.params.map(lambda p: p.get("setting") == "chebyshev"
                                                            and p["eps"] == eps and p["delta"] == delta)]
-            entries.append((f"KMV (Chebyshev, \\(\\delta = {delta:g}\\))", rf"\(k = {sel.params.iloc[0]['k']:,}\)",
+            entries.append((f"KMV (Chebyshev, \\(\\delta = {delta:g}\\))", rf"\(k = {mathnum(sel.params.iloc[0]['k'])}\)",
                             int(sel.memory_bytes.iloc[0]), sel))
         for i, (label, par, mem, g) in enumerate(entries):
             ks = [outside(g[g.stream == kind], eps) for kind in STREAM_ORDER]
